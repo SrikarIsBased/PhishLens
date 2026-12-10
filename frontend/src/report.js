@@ -2,7 +2,7 @@
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 
-const COLORS = { 'High Risk': '#dc2626', Suspicious: '#d97706', 'Low Risk': '#059669', Inconclusive: '#64748b' }
+const COLORS = { 'Malicious': '#dc2626', Suspicious: '#d97706', 'Safe': '#059669', Unknown: '#64748b' }
 
 export function summaryText(r) {
   const what = r.kind === 'message' ? 'message' : r.kind === 'qr' ? 'QR code' : r.kind === 'upi' ? 'UPI request' : 'link'

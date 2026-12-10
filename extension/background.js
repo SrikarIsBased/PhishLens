@@ -5,7 +5,7 @@
 const DEFAULT_API = 'http://127.0.0.1:8000'
 const cache = new Map() // url -> { at, result }
 const TTL = 10 * 60 * 1000
-const COLORS = { 'High Risk': '#dc2626', Suspicious: '#d97706', 'Low Risk': '#059669', Inconclusive: '#64748b' }
+const COLORS = { 'Malicious': '#dc2626', Suspicious: '#d97706', 'Safe': '#059669', Unknown: '#64748b' }
 
 async function apiBase() {
   const { api } = await chrome.storage.sync.get({ api: DEFAULT_API })
@@ -44,8 +44,8 @@ async function handleTab(tabId, url) {
   try {
     const result = await scan(url)
     setBadge(tabId, result)
-    const { warnAt } = await chrome.storage.sync.get({ warnAt: 'High Risk' })
-    const warn = result.verdict === 'High Risk' || (warnAt === 'Suspicious' && result.verdict === 'Suspicious')
+    const { warnAt } = await chrome.storage.sync.get({ warnAt: 'Malicious' })
+    const warn = result.verdict === 'Malicious' || (warnAt === 'Suspicious' && result.verdict === 'Suspicious')
     if (warn) chrome.tabs.sendMessage(tabId, { type: 'phishlens-warn', result }).catch(() => {})
     return result
   } catch (e) {
@@ -67,6 +67,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'phishlens-ready' && sender.tab) {
     // content script loaded after the scan finished: re-send the warning if needed
     const hit = cache.get(sender.tab.url)
-    if (hit && hit.result.verdict === 'High Risk') sendResponse({ result: hit.result })
+    if (hit && hit.result.verdict === 'Malicious') sendResponse({ result: hit.result })
   }
 })

@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.rules import analyze_upi, levenshtein  # noqa: E402
 from app.scoring import score_message, score_upi, score_url  # noqa: E402
 
-HIGH, SUSP, LOW = "High Risk", "Suspicious", "Low Risk"
+HIGH, SUSP, SAFE, UNKNOWN = "Malicious", "Suspicious", "Safe", "Unknown"
 
 
 def labels(r):
@@ -35,14 +35,14 @@ def test_phishing_urls_are_high_risk(url):
     "https://www.linkedin.com/in/someone", "https://login.microsoftonline.com",
     "https://www.hdfcbank.com/personal/pay/cards",
 ])
-def test_legitimate_urls_are_low_risk(url):
-    assert score_url(url)["verdict"] == LOW
+def test_legitimate_urls_are_safe(url):
+    assert score_url(url)["verdict"] == SAFE
 
 
 def test_brand_substring_is_not_impersonation():
     # "apple" inside "pineapple" must not count as an Apple look-alike
     r = score_url("https://pineapple.com")
-    assert r["verdict"] in (LOW, "Inconclusive")
+    assert r["verdict"] in (SAFE, UNKNOWN)
     assert not any(e["category"] == "brand" for e in r["evidence"])
 
 
@@ -94,9 +94,10 @@ def test_scam_messages_are_high_risk(text):
     assert score_message(text)["verdict"] == HIGH
 
 
-def test_genuine_message_is_low_risk():
+def test_genuine_message_is_not_flagged_but_not_called_safe():
     r = score_message("Your Amazon order has been shipped and will arrive on Friday. Track it in the Amazon app.")
-    assert r["verdict"] == LOW
+    assert r["verdict"] == UNKNOWN  # no warning signs, but nothing proves it genuine
+    assert r["risk_score"] < 30
 
 
 def test_highlights_point_at_the_right_words():
@@ -107,7 +108,7 @@ def test_highlights_point_at_the_right_words():
 
 
 def test_short_text_is_inconclusive():
-    assert score_message("hi")["verdict"] == "Inconclusive"
+    assert score_message("hi")["verdict"] == UNKNOWN
 
 
 def test_message_links_are_scored():
@@ -123,8 +124,8 @@ def test_refund_upi_qr_is_high_risk():
     assert "Name does not match UPI ID" in labels(r)
 
 
-def test_normal_shop_upi_is_low_risk():
-    assert score_upi("upi://pay?pa=sharmagenstore@okaxis&pn=Sharma%20General%20Store")["verdict"] == LOW
+def test_normal_shop_upi_is_unknown_not_safe():
+    assert score_upi("upi://pay?pa=sharmagenstore@okaxis&pn=Sharma%20General%20Store")["verdict"] == UNKNOWN
 
 
 def test_upi_parsing():
@@ -135,3 +136,27 @@ def test_upi_parsing():
 def test_levenshtein():
     assert levenshtein("paytm", "paytn") == 1
     assert levenshtein("", "abc") == 3
+
+
+# ---------- verdict policy ----------
+
+def test_no_evidence_is_never_safe():
+    from app.scoring import verdict_for
+    assert verdict_for(0, []) == UNKNOWN
+
+
+def test_ml_alone_never_makes_safe():
+    from app.rules import Evidence
+    from app.scoring import verdict_for
+    assert verdict_for(0, [Evidence("ML model: name looks normal", "", -10, "ml")]) == UNKNOWN
+
+
+def test_unregistered_lookalike_without_trust_is_unknown_or_worse():
+    r = score_url("https://some-random-unvisited-site-zz.com")
+    assert r["verdict"] in (UNKNOWN, SUSP, HIGH)
+
+
+def test_results_carry_versions():
+    from app.config import SCORING_VERSION
+    r = score_url("https://github.com")
+    assert r["versions"]["scoring"] == SCORING_VERSION

@@ -1,4 +1,4 @@
-const DOT = { 'High Risk': 'bg-red-500', Suspicious: 'bg-amber-500', 'Low Risk': 'bg-emerald-500', Inconclusive: 'bg-slate-400' }
+const DOT = { 'Malicious': 'bg-red-500', Suspicious: 'bg-amber-500', 'Safe': 'bg-emerald-500', Unknown: 'bg-slate-400' }
 const ICON = { url: '🔗', message: '💬', qr: '📷', upi: '📷' }
 
 function ago(iso) {
@@ -25,7 +25,7 @@ export default function History({ items, onOpen, onClear }) {
         {items.map((h) => (
           <li key={h.id}>
             <button onClick={() => onOpen(h.result)} className="flex w-full cursor-pointer items-center gap-3 py-2 text-left text-sm hover:text-indigo-600 dark:hover:text-indigo-400">
-              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT[h.result.verdict] || DOT.Inconclusive}`} />
+              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT[h.result.verdict] || DOT.Unknown}`} />
               <span>{ICON[h.result.kind] || '🔎'}</span>
               <span className="min-w-0 flex-1 truncate">{h.result.decoded || h.result.input || '(image)'}</span>
               <span className="shrink-0 tabular-nums text-slate-500">{h.result.risk_score}</span>

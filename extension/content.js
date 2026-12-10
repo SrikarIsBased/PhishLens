@@ -8,7 +8,7 @@
     host.id = ID
     // Shadow DOM so the page's CSS can't hide or restyle the warning
     const root = host.attachShadow({ mode: 'closed' })
-    const high = result.verdict === 'High Risk'
+    const high = result.verdict === 'Malicious'
     const reasons = result.evidence.filter((e) => e.weight > 0).slice(0, 3)
     root.innerHTML = `
       <style>

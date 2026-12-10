@@ -3,7 +3,7 @@
 PhishLens checks a **suspicious link, SMS/WhatsApp message, or UPI QR code** and tells you, in plain language
 (English, हिन्दी or తెలుగు):
 
-- a **verdict**: Low Risk / Suspicious / High Risk / Inconclusive
+- a **verdict**: Safe / Suspicious / Malicious / Unknown
 - a **risk score** from 0 to 100 that is the sum of named, explained signals
 - the **evidence**, with the risky words highlighted inside the message
 - **what to do next**, plus a printable report for a cybercrime complaint
@@ -33,7 +33,7 @@ pay or share an OTP.
 | **Hindi & Telugu** | One click switches verdicts, evidence titles and advice to हिन्दी or తెలుగు. |
 | **Report & share** | Printable/PDF report with the evidence and the steps for 1930 / cybercrime.gov.in, a one-tap "copy warning for family" message, and native share on phones. |
 | **History** | Recent scans are kept in your browser only (localStorage). |
-| **Chrome extension** | Toolbar badge with the score of every page, full-width warning on High Risk pages (shadow DOM so the page can't hide it), popup with the top reasons and a link to the full explanation. |
+| **Chrome extension** | Toolbar badge with the score of every page, full-width warning on Malicious pages (shadow DOM so the page can't hide it), popup with the top reasons and a link to the full explanation. |
 
 ## Architecture
 
@@ -55,11 +55,14 @@ pay or share an OTP.
 ### Scoring
 
 Each signal is an `Evidence(label, detail, weight)`. The score is `clamp(sum(weights), 0, 100)`;
-≥60 is **High Risk**, ≥30 **Suspicious**, otherwise **Low Risk**. **Inconclusive** means too little to go on
-(very short text with no signals, an unreadable QR, or a URL where the only signal is an undecided model).
+≥60 is **Malicious**, ≥30 **Suspicious**. Below 30 the verdict is **Safe** only when there is positive evidence
+(an official brand domain, a top-20k site, a domain registered for 3+ years, or a short link whose destination is one
+of those). Everything else is **Unknown**: "no warning signs found" is never reported as safe, and neither is a
+"looks normal" from the ML model on its own. Thresholds live in `backend/app/config.py` with a `SCORING_VERSION`,
+and every result carries `versions: {scoring, model}`.
 
 - The ML model contributes between −10 and +35 points, so it can raise a link to Suspicious on its own but never to
-  High Risk: that always needs a rule to agree.
+  Malicious: that always needs a rule to agree.
 - Official brand domains (−40) and top-20k sites (−25) switch the model off, because a model that only sees a name
   shouldn't overrule a known-good domain.
 - A short link that is successfully expanded scores exactly as its destination (+5 for hiding it).
@@ -121,7 +124,7 @@ Open http://localhost:5173 (Vite proxies `/api` to port 8000).
 
 1. Keep the backend running on port 8000.
 2. Open `chrome://extensions`, switch on **Developer mode**, click **Load unpacked** and choose the `extension/` folder.
-3. Visit any site: the toolbar badge shows its score. Click the icon for the reasons; High Risk pages get a red banner.
+3. Visit any site: the toolbar badge shows its score. Click the icon for the reasons; Malicious pages get a red banner.
 
 The extension only sends page addresses to the API address in its Options page (default: this computer).
 
@@ -140,15 +143,15 @@ the API (including QR upload). `scripts/check_examples.py` prints the verdict of
 ## Demo script (2 minutes)
 
 1. **Landing page (10 s).** "PhishLens tells you if a link, message or QR is a scam, *why*, and what to do."
-2. **Message → "KYC + OTP" (25 s).** 100/100 High Risk. Point at the highlighted words and the evidence list; the
+2. **Message → "KYC + OTP" (25 s).** 100/100 Malicious. Point at the highlighted words and the evidence list; the
    link inside is scored separately.
 3. **Switch to తెలుగు / हिन्दी (10 s)** on the same result.
 4. **Message → "Pay-to-receive refund" (15 s).** "Your PIN only ever sends money."
 5. **Link → "Look-alike Paytm" (15 s).** `paytrn-rewards.xyz`: look-alike of Paytm plus the ML probability.
-   Then **"Real SBI"**: Low Risk, official domain. We don't flag everything.
+   Then **"Real SBI"**: Safe, official domain. We don't flag everything.
 6. **Link → "Short link (live expand)" (15 s).** Shows the redirect chain and scores the real destination.
-7. **QR → "Fake refund UPI QR" (15 s).** Payee `refund.desk7781@ybl`, ₹4999 pre-filled, name claims PhonePe → High Risk.
-   Then "Normal shop UPI QR" → Low Risk.
+7. **QR → "Fake refund UPI QR" (15 s).** Payee `refund.desk7781@ybl`, ₹4999 pre-filled, name claims PhonePe → Malicious.
+   Then "Normal shop UPI QR" → Unknown (no warning signs, but a QR alone can never prove who is behind it).
 8. **Download report (5 s)** → printable complaint report with 1930 / cybercrime.gov.in steps.
 9. **Chrome extension (10 s).** Open a phishing-looking URL: red banner + badge.
 10. **How it works (10 s).** Model comparison table and the honest-ML story.
@@ -180,3 +183,20 @@ extension/ Chrome Manifest V3 extension
 - Domain-age lookups don't work for TLDs without RDAP (for example `.edu`), and depend on internet access.
 - Hindi/Telugu cover verdicts, evidence titles and advice; the longer evidence details are still in English.
 - Rules are tuned for Indian scam patterns; other regions would need their own brand list and phrases.
+
+## Security configuration
+
+All settings come from environment variables (see `backend/app/config.py`); nothing secret is in the code.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PHISHLENS_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated origins allowed to call the API |
+| `PHISHLENS_CORS_ORIGIN_REGEX` | Chrome extension ids | Extra origins by pattern |
+| `PHISHLENS_RATE_LIMIT_PER_MIN` | `30` | Scans per client IP per minute (429 + `Retry-After` beyond it) |
+| `PHISHLENS_TRUST_PROXY` | `0` | Set to `1` only behind your own reverse proxy, to rate-limit by `X-Forwarded-For` |
+| `PHISHLENS_MAX_UPLOAD_BYTES` | 8 MB | QR upload cap, enforced while streaming |
+| `PHISHLENS_MAX_IMAGE_PIXELS` | 25 M | Decompression-bomb guard for QR images |
+
+Outbound requests to user-supplied links (short-link expansion) go only through `backend/app/safe_fetch.py`:
+http/https on ports 80/443, every DNS answer must be a public address, the connection is pinned to the checked IP
+(no DNS rebinding), HEAD only, max 5 redirects each re-validated, 4 s per hop and 10 s total.

@@ -22,14 +22,14 @@ function Actions({ result }) {
 }
 
 const VERDICT_STYLE = {
-  'High Risk': { ring: 'text-red-500', badge: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300', icon: '⛔', blurb: 'Very likely a scam. Do not interact.' },
+  'Malicious': { ring: 'text-red-500', badge: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300', icon: '⛔', blurb: 'Very likely a scam. Do not interact.' },
   Suspicious: { ring: 'text-amber-500', badge: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300', icon: '⚠️', blurb: 'Several warning signs. Verify before acting.' },
-  'Low Risk': { ring: 'text-emerald-500', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', icon: '✅', blurb: 'No strong scam signals found.' },
-  Inconclusive: { ring: 'text-slate-400', badge: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200', icon: '❔', blurb: 'Not enough information to decide.' },
+  'Safe': { ring: 'text-emerald-500', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', icon: '✅', blurb: 'Verified or long-established. No scam signals found.' },
+  Unknown: { ring: 'text-slate-400', badge: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200', icon: '❔', blurb: 'No strong warning signs, but we could not confirm it is safe.' },
 }
 
 function Gauge({ score, verdict }) {
-  const s = VERDICT_STYLE[verdict] || VERDICT_STYLE.Inconclusive
+  const s = VERDICT_STYLE[verdict] || VERDICT_STYLE.Unknown
   const r = 52, c = 2 * Math.PI * r
   return (
     <div className="relative h-36 w-36 shrink-0">
@@ -94,7 +94,7 @@ function EvidenceItem({ e, t }) {
 
 export default function ResultView({ result, onReset, lang = 'en', setLang }) {
   const t = (x) => tr(lang, x)
-  const s = VERDICT_STYLE[result.verdict] || VERDICT_STYLE.Inconclusive
+  const s = VERDICT_STYLE[result.verdict] || VERDICT_STYLE.Unknown
   const details = result.details || {}
   return (
     <div className="card animate-[fadeIn_.3s_ease] p-6" id="result">
@@ -190,7 +190,7 @@ export default function ResultView({ result, onReset, lang = 'en', setLang }) {
           <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">{t('Links found in the message')}</h3>
           <ul className="mt-2 space-y-2">
             {result.links.map((l, i) => {
-              const ls = VERDICT_STYLE[l.verdict] || VERDICT_STYLE.Inconclusive
+              const ls = VERDICT_STYLE[l.verdict] || VERDICT_STYLE.Unknown
               return (
                 <li key={i} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-800">
                   <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${ls.badge}`}>{l.risk_score}</span>

@@ -27,6 +27,14 @@ def model_metrics() -> dict | None:
     return json.loads(p.read_text()) if p.exists() else None
 
 
+def model_version() -> str | None:
+    """Version string of the loaded URL model (None when no model is trained)."""
+    if "version" not in _cache:
+        m = model_metrics()
+        _cache["version"] = (m.get("version") or "url-hostname-v1") if m else None
+    return _cache["version"]
+
+
 def url_phish_probability(url: str) -> float | None:
     model = _model()
     if model is None:

@@ -2,11 +2,11 @@
 // Keys are the English strings the API returns; anything missing falls back to English.
 const T = {
   hi: {
-    'High Risk': 'उच्च जोखिम', Suspicious: 'संदिग्ध', 'Low Risk': 'कम जोखिम', Inconclusive: 'अनिश्चित',
+    Malicious: 'खतरनाक', Suspicious: 'संदिग्ध', Safe: 'सुरक्षित', Unknown: 'अज्ञात',
     'Very likely a scam. Do not interact.': 'यह लगभग निश्चित रूप से धोखा है। इससे कोई संपर्क न करें।',
     'Several warning signs. Verify before acting.': 'कई चेतावनी संकेत हैं। कुछ भी करने से पहले जाँच लें।',
-    'No strong scam signals found.': 'धोखे के कोई मज़बूत संकेत नहीं मिले।',
-    'Not enough information to decide.': 'फ़ैसला करने के लिए पर्याप्त जानकारी नहीं है।',
+    'Verified or long-established. No scam signals found.': 'सत्यापित या लंबे समय से स्थापित। धोखे का कोई संकेत नहीं मिला।',
+    'No strong warning signs, but we could not confirm it is safe.': 'कोई मज़बूत चेतावनी संकेत नहीं, पर हम पुष्टि नहीं कर सके कि यह सुरक्षित है।',
     'Why we think so': 'हम ऐसा क्यों मानते हैं',
     'What you should do': 'आपको क्या करना चाहिए',
     'Asks for OTP / PIN / CVV': 'OTP / PIN / CVV माँगा जा रहा है',
@@ -73,11 +73,11 @@ const T = {
     'No strong scam signals found, but stay careful: verify unexpected requests through an official channel.': 'धोखे के मज़बूत संकेत नहीं मिले, फिर भी सावधान रहें: अनपेक्षित अनुरोधों की आधिकारिक माध्यम से जाँच करें।',
   },
   te: {
-    'High Risk': 'అధిక ప్రమాదం', Suspicious: 'అనుమానాస్పదం', 'Low Risk': 'తక్కువ ప్రమాదం', Inconclusive: 'నిర్ధారించలేము',
+    Malicious: 'ప్రమాదకరం', Suspicious: 'అనుమానాస్పదం', Safe: 'సురక్షితం', Unknown: 'తెలియదు',
     'Very likely a scam. Do not interact.': 'ఇది దాదాపు ఖచ్చితంగా మోసం. దీనికి స్పందించకండి.',
     'Several warning signs. Verify before acting.': 'అనేక హెచ్చరిక సంకేతాలు ఉన్నాయి. ఏదైనా చేసే ముందు నిర్ధారించుకోండి.',
-    'No strong scam signals found.': 'మోసానికి బలమైన సంకేతాలు కనిపించలేదు.',
-    'Not enough information to decide.': 'నిర్ణయించడానికి తగినంత సమాచారం లేదు.',
+    'Verified or long-established. No scam signals found.': 'ధృవీకరించబడినది లేదా చాలా కాలంగా ఉన్నది. మోస సంకేతాలు లేవు.',
+    'No strong warning signs, but we could not confirm it is safe.': 'బలమైన హెచ్చరిక సంకేతాలు లేవు, కానీ ఇది సురక్షితమని నిర్ధారించలేకపోయాము.',
     'Why we think so': 'మేము ఎందుకు ఇలా భావిస్తున్నాం',
     'What you should do': 'మీరు ఏమి చేయాలి',
     'Asks for OTP / PIN / CVV': 'OTP / PIN / CVV అడుగుతోంది',

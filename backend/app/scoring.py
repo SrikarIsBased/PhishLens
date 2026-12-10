@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from .rules import Evidence, analyze_message, analyze_upi, analyze_url
-from .ml import url_phish_probability
+from .config import MALICIOUS_AT, SCORING_VERSION, SUSPICIOUS_AT
+from .ml import model_version, url_phish_probability
 from .live import domain_age, expand_url
 from urllib.parse import urlparse
 
@@ -13,20 +14,25 @@ def clamp(x: float) -> int:
     return int(max(0, min(100, round(x))))
 
 
-def verdict_for(score: int, inconclusive: bool = False) -> str:
-    if inconclusive:
-        return "Inconclusive"
-    if score >= 60:
-        return "High Risk"
-    if score >= 30:
+def has_positive_evidence(evidence: list[Evidence]) -> bool:
+    """Real reasons to trust it: official/popular domain or a long registration history (never the ML alone)."""
+    return any(e.weight <= 0 and e.category in ("trust", "age") for e in evidence)
+
+
+def verdict_for(score: int, evidence: list[Evidence], inconclusive: bool = False) -> str:
+    if score >= MALICIOUS_AT:
+        return "Malicious"
+    if score >= SUSPICIOUS_AT:
         return "Suspicious"
-    return "Low Risk"
+    if inconclusive or not has_positive_evidence(evidence):
+        return "Unknown"
+    return "Safe"
 
 
 def recommendations(evidence: list[Evidence], verdict: str, kind: str) -> list[str]:
     labels = " ".join(e.label.lower() for e in evidence)
     recs: list[str] = []
-    if verdict in ("High Risk", "Suspicious"):
+    if verdict in ("Malicious", "Suspicious"):
         recs.append("Do not click the link, reply, or call any number in it.")
     if "otp" in labels or "secret code" in labels:
         recs.append("Never share an OTP, UPI PIN, CVV or password with anyone, even someone claiming to be from your bank.")
@@ -38,24 +44,28 @@ def recommendations(evidence: list[Evidence], verdict: str, kind: str) -> list[s
         recs.append("Open your bank or app directly (type the address yourself or use the official app) instead of using the link.")
     if "police" in labels:
         recs.append("There is no such thing as a 'digital arrest'. Hang up and call 1930 or your local police station.")
-    if verdict == "High Risk":
+    if verdict == "Malicious":
         recs.append("If you already shared details or paid: call 1930 (National Cyber Crime Helpline) or report at cybercrime.gov.in, and inform your bank immediately.")
         recs.append("Report the sender number on Sanchar Saathi (sancharsaathi.gov.in → Chakshu).")
-    if verdict == "Low Risk":
-        recs.append("No strong scam signals found, but stay careful: verify unexpected requests through an official channel.")
-    if verdict == "Inconclusive":
-        recs.append("We could not decide. Paste the full message or link, and verify with the organisation through its official website or app.")
+    if verdict == "Safe":
+        recs.append("This is a verified or long-established site, but stay careful: verify unexpected requests through an official channel.")
+    if verdict == "Unknown":
+        recs.append("We found no strong warning signs, but we could not confirm it is safe. Verify with the organisation through its official website or app before sharing details or paying.")
     return recs
 
 
 def _finish(kind: str, input_text: str, evidence: list[Evidence], score: int, extra: dict, inconclusive=False) -> dict:
-    v = verdict_for(score, inconclusive)
+    v = verdict_for(score, evidence, inconclusive)
+    if v == "Unknown" and not any(e.weight > 0 for e in evidence) and not inconclusive:
+        evidence = evidence + [Evidence("No warning signs, but not verified",
+                                        "None of our checks found a scam signal, and nothing confirms it is genuine either.", 0)]
     evidence = sorted(evidence, key=lambda e: -abs(e.weight))
     return {
         "kind": kind,
         "input": input_text,
         "verdict": v,
         "risk_score": score,
+        "versions": {"scoring": SCORING_VERSION, "model": model_version()},
         "evidence": [e.to_dict() for e in evidence],
         "recommendations": recommendations(evidence, v, kind),
         **extra,
@@ -136,6 +146,8 @@ def score_url(url: str, live: bool = False, _depth: int = 0) -> dict:
         # once we know the real destination, the short link is exactly as risky as where it goes (+5 for hiding it)
         exp = next(e for e in ev if e.label == "Short link expanded")
         exp.weight = (info["final_result"]["risk_score"] + 5) - sum(e.weight for e in ev if e is not exp)
+        if info["final_result"]["verdict"] == "Safe":
+            ev.append(Evidence("Destination is verified", f"The real destination ({info['final_url']}) is an official or well-established site.", 0, "trust"))
     score = clamp(sum(e.weight for e in ev))
     signals = [e for e in ev if e.weight > 0 and e.category != "ml"]
     inconclusive = (not signals and not trusted and prob is not None and 0.4 <= prob < 0.6)

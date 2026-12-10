@@ -1,4 +1,4 @@
-const COLORS = { 'High Risk': '#dc2626', Suspicious: '#d97706', 'Low Risk': '#059669', Inconclusive: '#64748b' }
+const COLORS = { 'Malicious': '#dc2626', Suspicious: '#d97706', 'Safe': '#059669', Unknown: '#64748b' }
 const APP = 'http://localhost:5173'
 
 function el(tag, attrs = {}, text) {

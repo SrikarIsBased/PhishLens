@@ -1,4 +1,4 @@
-const DEFAULTS = { api: 'http://127.0.0.1:8000', warnAt: 'High Risk' }
+const DEFAULTS = { api: 'http://127.0.0.1:8000', warnAt: 'Malicious' }
 
 chrome.storage.sync.get(DEFAULTS).then((v) => {
   document.getElementById('api').value = v.api
