@@ -1,0 +1,33 @@
+Return-Path: <bounce@mailer-x7.example.net>
+Authentication-Results: mx.example.com;
+ spf=softfail smtp.mailfrom=mailer-x7.example.net;
+ dkim=none;
+ dmarc=fail header.from=gmail.com
+From: "SBI Alerts" <sbi.alerts.kyc2026@gmail.com>
+Reply-To: kyc-desk@secure-verify-help.online
+To: customer@example.com
+Subject: URGENT: Your SBI account will be blocked today
+Date: Thu, 10 Dec 2026 09:14:02 +0530
+Message-ID: <demo-1@example.net>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="b1"
+
+--b1
+Content-Type: text/html; charset="utf-8"
+
+<html><body>
+<p>Dear Customer,</p>
+<p>Your SBI account will be BLOCKED within 24 hours due to pending KYC. Update your KYC immediately to avoid suspension.</p>
+<p>Click here: <a href="http://sbi-kyc-update.online/login/verify.php">https://www.onlinesbi.sbi/kyc</a></p>
+<p>Do not share this mail. Enter the OTP sent to your phone on the page.</p>
+<p>SBI Customer Care</p>
+</body></html>
+
+--b1
+Content-Type: text/html; name="KYC_Form.html"
+Content-Disposition: attachment; filename="KYC_Form.html"
+Content-Transfer-Encoding: base64
+
+PGh0bWw+PGJvZHk+ZGVtbzwvYm9keT48L2h0bWw+
+
+--b1--

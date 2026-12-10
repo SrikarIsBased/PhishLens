@@ -42,3 +42,9 @@ export const QR_EXAMPLES = [
   { label: 'Phishing link QR', src: '/demo/qr-phish-url.png' },
   { label: 'Normal shop UPI QR', src: '/demo/qr-shop-upi.png' },
 ]
+
+export const EMAIL_EXAMPLES = [
+  { label: 'Fake SBI KYC email', src: '/demo/email-fake-sbi.eml' },
+  { label: 'Invoice with .pdf.exe', src: '/demo/email-invoice-malware.eml' },
+  { label: 'Genuine Amazon email', src: '/demo/email-genuine-amazon.eml' },
+]

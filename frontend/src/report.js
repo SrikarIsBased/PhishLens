@@ -5,7 +5,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const COLORS = { 'Malicious': '#dc2626', Suspicious: '#d97706', 'Safe': '#059669', Unknown: '#64748b' }
 
 export function summaryText(r) {
-  const what = r.kind === 'message' ? 'message' : r.kind === 'qr' ? 'QR code' : r.kind === 'upi' ? 'UPI request' : 'link'
+  const what = r.kind === 'email' ? 'email' : r.kind === 'message' ? 'message' : r.kind === 'qr' ? 'QR code' : r.kind === 'upi' ? 'UPI request' : 'link'
   const top = r.evidence.filter((e) => e.weight > 0).slice(0, 3).map((e) => `• ${e.label}`).join('\n')
   return `⚠️ PhishLens check: this ${what} is ${r.verdict.toUpperCase()} (${r.risk_score}/100).\n${top}\n\n` +
     `Never share OTP/UPI PIN. Lost money? Call 1930 or visit cybercrime.gov.in`

@@ -1,6 +1,7 @@
 """Combine rule evidence and the ML probability into one explainable verdict."""
 from __future__ import annotations
 
+from .email_analysis import parse_email
 from .rules import Evidence, analyze_message, analyze_upi, analyze_url
 from .config import MALICIOUS_AT, SCORING_VERSION, SUSPICIOUS_AT
 from .ml import model_version, url_phish_probability
@@ -159,10 +160,11 @@ def score_upi(uri: str) -> dict:
     return _finish("upi", uri, ev, score, {"details": info, "ml": None})
 
 
-def score_message(text: str, live: bool = False) -> dict:
+def _message_evidence(text: str, live: bool, extra_urls: list[str] = (), max_urls: int = 3):
     ev, info = analyze_message(text)
     msg_score = sum(e.weight for e in ev)
-    url_results = [score_url(u, live=live) for u in info["urls"][:3]]
+    urls = list(dict.fromkeys([*extra_urls, *info["urls"]]))[:max_urls]
+    url_results = [score_url(u, live=live) for u in urls]
     if url_results:
         worst_r = max(url_results, key=lambda r: r["risk_score"])
         if worst_r["risk_score"] >= 30:
@@ -171,14 +173,31 @@ def score_message(text: str, live: bool = False) -> dict:
             ev.append(Evidence("Suspicious link inside message",
                                f"{worst_r['input']} scored {worst_r['risk_score']}/100 ({worst_r['verdict']}) on its own.",
                                w, "link", info["url_spans"][:3]))
+    return ev, info, url_results
+
+
+def _highlights(ev: list[Evidence]) -> list[dict]:
+    out = [{"start": s[0], "end": s[1], "label": e.label} for e in ev for s in e.spans]
+    return sorted(out, key=lambda h: h["start"])
+
+
+def score_message(text: str, live: bool = False) -> dict:
+    ev, info, url_results = _message_evidence(text, live)
     score = clamp(sum(e.weight for e in ev))
-    words = len(text.split())
-    inconclusive = words < 4 and not ev
-    highlights = []
-    for e in ev:
-        for s in e.spans:
-            highlights.append({"start": s[0], "end": s[1], "label": e.label})
-    highlights.sort(key=lambda h: h["start"])
+    inconclusive = len(text.split()) < 4 and not ev
     return _finish("message", text, ev, score,
                    {"details": {k: v for k, v in info.items() if k != "url_spans"},
-                    "highlights": highlights, "links": url_results, "ml": None}, inconclusive)
+                    "highlights": _highlights(ev), "links": url_results, "ml": None}, inconclusive)
+
+
+def score_email(raw: bytes, live: bool = False) -> dict:
+    """Header/auth/attachment evidence + the same message rules on the body + every link scored."""
+    header_ev, details, body, links = parse_email(raw)
+    ev, info, url_results = _message_evidence(body, live, extra_urls=links, max_urls=5)
+    ev = header_ev + ev
+    score = clamp(sum(e.weight for e in ev))
+    details["body_urls"] = info["urls"][:20]
+    details["phones"], details["upi_ids"] = info["phones"], info["upi_ids"]
+    return _finish("email", body, ev, score,
+                   {"details": details, "highlights": _highlights(ev), "links": url_results, "ml": None},
+                   inconclusive=not body and not ev)

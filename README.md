@@ -223,3 +223,19 @@ Scanning never needs an account. Guests get 50 scans a day (per keyed-hashed IP)
 | `GET/DELETE /api/me/history` | Saved scans |
 | `GET /api/scans/{id}` | One saved scan (owner only) |
 | `DELETE /api/me` | Delete account |
+
+## Email analysis
+
+Upload a `.eml` file or paste the original message source (Gmail: *Show original*; Outlook: *Internet headers*).
+`POST /api/scan/email` (multipart `file`). PhishLens checks:
+
+- **Authentication**: SPF / DKIM / DMARC results from the `Authentication-Results` / `Received-SPF` headers the
+  receiving server added. PhishLens does not re-verify signatures itself, and says so in the result.
+- **Sender identity**: brand named in the sender name or subject but sent from another domain (or a free mailbox),
+  an email address faked inside the display name, `Reply-To` on a different domain, `Return-Path` mismatch.
+- **Body**: the same scam-language rules as SMS, with highlights; every link (including HTML `href`s) is scored
+  like a URL, and links whose visible text shows a different domain than they open are flagged.
+- **Attachments, metadata only, never opened**: executables and scripts, double extensions (`invoice.pdf.exe`),
+  macro-enabled Office files, HTML attachments, archives.
+
+Demo emails are in `frontend/public/demo/*.eml` (fictional senders and domains).

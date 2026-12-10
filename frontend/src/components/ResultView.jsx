@@ -92,6 +92,49 @@ function EvidenceItem({ e, t }) {
   )
 }
 
+const AUTH_TONE = {
+  pass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
+  fail: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300',
+  softfail: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300',
+}
+
+function EmailPanel({ d }) {
+  const auth = d.authentication || {}
+  const row = (label, value) => value ? (
+    <div className="grid grid-cols-[6.5rem_1fr] gap-2"><dt className="text-slate-500">{label}</dt><dd className="min-w-0 break-all">{value}</dd></div>
+  ) : null
+  return (
+    <div className="mt-6 grid gap-3 sm:grid-cols-2">
+      <div className="rounded-xl bg-slate-100 p-4 text-sm dark:bg-slate-800/60">
+        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Sender</div>
+        <dl className="space-y-1">
+          {row('From', <>{d.from?.name && <b>{d.from.name} </b>}<span className="font-mono text-xs">&lt;{d.from?.address}&gt;</span></>)}
+          {row('Reply-To', d.reply_to?.length ? <span className="font-mono text-xs">{d.reply_to.join(', ')}</span> : null)}
+          {row('Return-Path', d.return_path && <span className="font-mono text-xs">{d.return_path}</span>)}
+          {row('Subject', d.subject)}
+          {row('Date', d.date)}
+        </dl>
+      </div>
+      <div className="rounded-xl bg-slate-100 p-4 text-sm dark:bg-slate-800/60">
+        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Authentication (reported by the receiving server)</div>
+        <div className="flex flex-wrap gap-2">
+          {['spf', 'dkim', 'dmarc'].map(k => (
+            <span key={k} className={`rounded-full px-2.5 py-1 text-xs font-bold uppercase ${AUTH_TONE[auth[k]] || 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'}`}>
+              {k} {auth[k] || 'n/a'}
+            </span>
+          ))}
+        </div>
+        <div className="mb-1 mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Attachments (not opened)</div>
+        {d.attachments?.length
+          ? <ul className="space-y-1">{d.attachments.map((a, i) => (
+            <li key={i} className="flex gap-2 text-xs"><span>📎</span><span className="break-all font-mono">{a.filename}</span><span className="ml-auto shrink-0 text-slate-500">{a.content_type}</span></li>
+          ))}</ul>
+          : <p className="text-xs text-slate-500">None</p>}
+      </div>
+    </div>
+  )
+}
+
 export default function ResultView({ result, onReset, lang = 'en', setLang }) {
   const t = (x) => tr(lang, x)
   const s = VERDICT_STYLE[result.verdict] || VERDICT_STYLE.Unknown
@@ -159,7 +202,9 @@ export default function ResultView({ result, onReset, lang = 'en', setLang }) {
         </div>
       )}
 
-      {result.kind === 'message' && (
+      {result.kind === 'email' && <EmailPanel d={details} />}
+
+      {(result.kind === 'message' || result.kind === 'email') && result.input && (
         <div className="mt-6">
           <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">{t('Message, with suspicious parts highlighted')}</h3>
           <div className="rounded-xl bg-slate-100 p-4 text-sm dark:bg-slate-800/60">

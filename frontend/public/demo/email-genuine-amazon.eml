@@ -1,0 +1,18 @@
+Return-Path: <bounces@amazon.in>
+Authentication-Results: mx.example.com;
+ spf=pass smtp.mailfrom=amazon.in;
+ dkim=pass header.d=amazon.in;
+ dmarc=pass header.from=amazon.in
+From: "Amazon.in" <shipment-tracking@amazon.in>
+To: customer@example.com
+Subject: Your Amazon.in order has been shipped
+Date: Thu, 10 Dec 2026 08:30:00 +0530
+MIME-Version: 1.0
+Content-Type: text/html; charset="utf-8"
+
+<html><body>
+<p>Hello,</p>
+<p>Your order of 1 item has been shipped and will arrive on Friday.</p>
+<p><a href="https://www.amazon.in/gp/your-account/order-history">Track your package</a></p>
+<p>Thank you for shopping with us.</p>
+</body></html>

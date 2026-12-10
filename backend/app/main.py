@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -15,7 +15,7 @@ from .qr import decode_qr
 from .routes_account import router as account_router
 from .rules import Evidence
 from .scans import check_quota, record_scan
-from .scoring import score_message, score_upi, score_url, _finish
+from .scoring import score_email, score_message, score_upi, score_url, _finish
 from .security import SecurityMiddleware, client_key
 
 
@@ -78,16 +78,32 @@ def scan_message(body: MessageIn, ctx: ScanContext = Depends()):
     return ctx.done(score_message(body.text, live=body.live), body.text)
 
 
-@app.post("/api/scan/qr")
-def scan_qr(file: UploadFile = File(...), ctx: ScanContext = Depends()):
+def _read_capped(file: UploadFile, what: str) -> bytes:
     chunks, size = [], 0
     while chunk := file.file.read(256 * 1024):
         size += len(chunk)
         if size > MAX_UPLOAD_BYTES:
-            raise HTTPException(413, f"Image too large (max {MAX_UPLOAD_BYTES // (1024 * 1024)} MB).")
+            raise HTTPException(413, f"{what} too large (max {MAX_UPLOAD_BYTES // (1024 * 1024)} MB).")
         chunks.append(chunk)
+    return b"".join(chunks)
+
+
+@app.post("/api/scan/email")
+def scan_email(file: UploadFile = File(..., description=".eml file or the raw message source"),
+               live: bool = Form(True), ctx: ScanContext = Depends()):
+    raw = _read_capped(file, "Email")
     try:
-        texts = decode_qr(b"".join(chunks))
+        res = score_email(raw, live=live)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    summary = f"{res['details']['from']['address']} | {res['details']['subject']}"
+    return ctx.done(res, summary)
+
+
+@app.post("/api/scan/qr")
+def scan_qr(file: UploadFile = File(...), ctx: ScanContext = Depends()):
+    try:
+        texts = decode_qr(_read_capped(file, "Image"))
     except ValueError as e:
         raise HTTPException(400, str(e))
     if not texts:

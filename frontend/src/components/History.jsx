@@ -1,5 +1,5 @@
 const DOT = { 'Malicious': 'bg-red-500', Suspicious: 'bg-amber-500', 'Safe': 'bg-emerald-500', Unknown: 'bg-slate-400' }
-const ICON = { url: '🔗', message: '💬', qr: '📷', upi: '📷' }
+const ICON = { url: '🔗', message: '💬', qr: '📷', upi: '📷', email: '📧' }
 
 function ago(iso) {
   const s = (Date.now() - new Date(iso).getTime()) / 1000

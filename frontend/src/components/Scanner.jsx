@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { clearServerHistory, getScan, getServerHistory, scanMessage, scanQr, scanUrl } from '../api'
-import { MESSAGE_EXAMPLES, QR_EXAMPLES, URL_EXAMPLES } from '../examples'
+import { clearServerHistory, getScan, getServerHistory, scanEmail, scanMessage, scanQr, scanUrl } from '../api'
+import { EMAIL_EXAMPLES, MESSAGE_EXAMPLES, QR_EXAMPLES, URL_EXAMPLES } from '../examples'
 import ResultView from './ResultView'
 import History from './History'
 import { addToHistory, clearHistory, loadHistory } from '../history'
@@ -9,6 +9,7 @@ const TABS = [
   { id: 'url', label: '🔗 Link' },
   { id: 'message', label: '💬 SMS / WhatsApp' },
   { id: 'qr', label: '📷 QR code' },
+  { id: 'email', label: '📧 Email' },
 ]
 
 export default function Scanner({ user }) {
@@ -85,8 +86,19 @@ export default function Scanner({ user }) {
     run(() => scanQr(f))
   }
 
+  const [emailFile, setEmailFile] = useState(null)
+  const [emailRaw, setEmailRaw] = useState('')
+  const emailInput = useRef(null)
+  const loadEmailExample = async (ex) => {
+    const text = await fetch(ex.src).then(r => r.text())
+    setEmailFile(null); setEmailRaw(text)
+    run(() => scanEmail(new File([text], ex.src.split('/').pop(), { type: 'message/rfc822' })))
+  }
+  const emailPayload = () => emailFile || (emailRaw.trim() && new File([emailRaw], 'pasted.eml', { type: 'message/rfc822' }))
+
   const submit = (e) => {
     e.preventDefault()
+    if (tab === 'email' && emailPayload()) run(() => scanEmail(emailPayload()))
     if (tab === 'url' && url.trim()) run(() => scanUrl(url.trim()))
     if (tab === 'message' && text.trim()) run(() => scanMessage(text.trim()))
     if (tab === 'qr' && file) run(() => scanQr(file))
@@ -133,6 +145,28 @@ export default function Scanner({ user }) {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs text-slate-500">Try a demo:</span>
                 {QR_EXAMPLES.map(ex => <button type="button" key={ex.src} className="chip" onClick={() => loadQrExample(ex)}>{ex.label}</button>)}
+              </div>
+            </>
+          )}
+          {tab === 'email' && (
+            <>
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-dashed border-slate-300 p-4 text-sm dark:border-slate-700"
+                onDragOver={e => e.preventDefault()}
+                onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) { setEmailFile(f); setEmailRaw('') } }}>
+                <button type="button" className="btn-ghost" onClick={() => emailInput.current?.click()}>📎 Choose .eml file</button>
+                <span className="text-slate-500">{emailFile ? emailFile.name : 'or drop it here, or paste the full source below'}</span>
+                {emailFile && <button type="button" className="text-xs underline" onClick={() => setEmailFile(null)}>remove</button>}
+                <input ref={emailInput} type="file" accept=".eml,message/rfc822,text/plain" className="hidden"
+                  onChange={e => { const f = e.target.files?.[0]; if (f) { setEmailFile(f); setEmailRaw('') } }} />
+              </div>
+              {!emailFile && (
+                <textarea className="field min-h-36 font-mono text-xs" value={emailRaw} onChange={e => setEmailRaw(e.target.value)}
+                  placeholder={'Paste the original message with headers.\nGmail: ⋮ → Show original. Outlook: File → Properties → Internet headers.'} />
+              )}
+              <p className="text-xs text-slate-500">Attachments are never opened: we only read their names and types.</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-slate-500">Try a demo:</span>
+                {EMAIL_EXAMPLES.map(ex => <button type="button" key={ex.src} className="chip" onClick={() => loadEmailExample(ex)}>{ex.label}</button>)}
               </div>
             </>
           )}

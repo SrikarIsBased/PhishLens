@@ -28,5 +28,10 @@ export const scanQr = (file) => {
   fd.append('file', file)
   return fetch('/api/scan/qr', { method: 'POST', body: fd }).then(handle)
 }
+export const scanEmail = (file) => {
+  const fd = new FormData()
+  fd.append('file', file)
+  return fetch('/api/scan/email', { method: 'POST', body: fd }).then(handle)
+}
 export const getModel = () => fetch('/api/model').then(handle)
 export const getHealth = () => fetch('/api/health').then(handle)
