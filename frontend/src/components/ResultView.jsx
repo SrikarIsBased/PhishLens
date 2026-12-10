@@ -1,3 +1,5 @@
+import { LANGS, tr } from '../i18n'
+
 const VERDICT_STYLE = {
   'High Risk': { ring: 'text-red-500', badge: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300', icon: '⛔', blurb: 'Very likely a scam. Do not interact.' },
   Suspicious: { ring: 'text-amber-500', badge: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300', icon: '⚠️', blurb: 'Several warning signs. Verify before acting.' },
@@ -48,7 +50,7 @@ function Highlighted({ text, highlights }) {
   return <p className="whitespace-pre-wrap leading-7">{parts}</p>
 }
 
-function EvidenceItem({ e }) {
+function EvidenceItem({ e, t }) {
   const positive = e.weight > 0
   const tone = e.weight < 0 ? 'bg-emerald-500' : e.weight >= 30 ? 'bg-red-500' : e.weight >= 15 ? 'bg-amber-500' : e.weight > 0 ? 'bg-yellow-400' : 'bg-slate-400'
   return (
@@ -56,7 +58,7 @@ function EvidenceItem({ e }) {
       <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${tone}`} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold">{e.label}</span>
+          <span className="font-semibold">{t(e.label)}</span>
           {e.category === 'ml' && <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">ML</span>}
           {e.category === 'brand' && <span className="rounded bg-fuchsia-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-fuchsia-700 dark:bg-fuchsia-500/20 dark:text-fuchsia-300">Brand</span>}
           <span className={`ml-auto text-xs tabular-nums ${positive ? 'text-red-500' : 'text-emerald-500'}`}>
@@ -69,7 +71,8 @@ function EvidenceItem({ e }) {
   )
 }
 
-export default function ResultView({ result, onReset }) {
+export default function ResultView({ result, onReset, lang = 'en', setLang }) {
+  const t = (x) => tr(lang, x)
   const s = VERDICT_STYLE[result.verdict] || VERDICT_STYLE.Inconclusive
   const details = result.details || {}
   return (
@@ -77,15 +80,25 @@ export default function ResultView({ result, onReset }) {
       <div className="flex flex-col items-center gap-6 sm:flex-row">
         <Gauge score={result.risk_score} verdict={result.verdict} />
         <div className="flex-1 text-center sm:text-left">
-          <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-bold ${s.badge}`}>{s.icon} {result.verdict}</span>
-          <p className="mt-2 text-lg font-medium">{s.blurb}</p>
+          <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-bold ${s.badge}`}>{s.icon} {t(result.verdict)}</span>
+          <p className="mt-2 text-lg font-medium">{t(s.blurb)}</p>
           {result.kind === 'qr' && result.decoded && (
             <p className="mt-2 break-all text-sm text-slate-500">QR contains ({result.qr_kind.toUpperCase()}): <code className="text-slate-800 dark:text-slate-200">{result.decoded}</code></p>
           )}
           {result.kind === 'url' && <p className="mt-1 break-all text-sm text-slate-500">{details.host}</p>}
           {result.ml && <p className="mt-1 text-xs text-slate-500">ML phishing probability: {(result.ml.phishing_probability * 100).toFixed(1)}%</p>}
         </div>
-        {onReset && <button className="btn-ghost self-start" onClick={onReset}>New scan</button>}
+        <div className="flex flex-col items-end gap-2 self-start">
+          {setLang && (
+            <div className="flex rounded-lg border border-slate-300 p-0.5 text-xs dark:border-slate-700" role="group" aria-label="Explanation language">
+              {LANGS.map(l => (
+                <button key={l.id} onClick={() => setLang(l.id)}
+                  className={`cursor-pointer rounded-md px-2 py-1 ${lang === l.id ? 'bg-indigo-600 text-white' : 'hover:bg-slate-100 dark:hover:bg-slate-800'}`}>{l.label}</button>
+              ))}
+            </div>
+          )}
+          {onReset && <button className="btn-ghost" onClick={onReset}>New scan</button>}
+        </div>
       </div>
 
       {(result.kind === 'upi' || result.qr_kind === 'upi') && (
@@ -99,7 +112,7 @@ export default function ResultView({ result, onReset }) {
 
       {result.kind === 'message' && (
         <div className="mt-6">
-          <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Message, with suspicious parts highlighted</h3>
+          <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">{t('Message, with suspicious parts highlighted')}</h3>
           <div className="rounded-xl bg-slate-100 p-4 text-sm dark:bg-slate-800/60">
             <Highlighted text={result.input} highlights={result.highlights} />
           </div>
@@ -108,16 +121,16 @@ export default function ResultView({ result, onReset }) {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-5">
         <div className="lg:col-span-3">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Why we think so ({result.evidence.length})</h3>
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">{t('Why we think so')} ({result.evidence.length})</h3>
           {result.evidence.length === 0
             ? <p className="py-3 text-sm text-slate-500">No warning signs matched.</p>
-            : <ul className="divide-y divide-slate-200 dark:divide-slate-800">{result.evidence.map((e, i) => <EvidenceItem key={i} e={e} />)}</ul>}
+            : <ul className="divide-y divide-slate-200 dark:divide-slate-800">{result.evidence.map((e, i) => <EvidenceItem key={i} e={e} t={t} />)}</ul>}
         </div>
         <div className="lg:col-span-2">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">What you should do</h3>
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">{t('What you should do')}</h3>
           <ul className="mt-3 space-y-2">
             {result.recommendations.map((r, i) => (
-              <li key={i} className="flex gap-2 rounded-xl bg-indigo-50 p-3 text-sm dark:bg-indigo-500/10"><span>👉</span><span>{r}</span></li>
+              <li key={i} className="flex gap-2 rounded-xl bg-indigo-50 p-3 text-sm dark:bg-indigo-500/10"><span>👉</span><span>{t(r)}</span></li>
             ))}
           </ul>
         </div>
@@ -125,7 +138,7 @@ export default function ResultView({ result, onReset }) {
 
       {result.links?.length > 0 && (
         <div className="mt-6">
-          <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Links found in the message</h3>
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">{t('Links found in the message')}</h3>
           <ul className="mt-2 space-y-2">
             {result.links.map((l, i) => {
               const ls = VERDICT_STYLE[l.verdict] || VERDICT_STYLE.Inconclusive

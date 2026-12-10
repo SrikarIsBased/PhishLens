@@ -18,6 +18,8 @@ export default function Scanner() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
+  const [lang, setLang] = useState(() => localStorage.getItem('pl-lang') || 'en')
+  const changeLang = (l) => { setLang(l); localStorage.setItem('pl-lang', l) }
   const fileInput = useRef(null)
 
   const run = async (fn) => {
@@ -101,7 +103,7 @@ export default function Scanner() {
         {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">{error}</p>}
       </div>
 
-      {result && <div className="mt-6"><ResultView result={result} onReset={() => setResult(null)} /></div>}
+      {result && <div className="mt-6"><ResultView result={result} lang={lang} setLang={changeLang} onReset={() => setResult(null)} /></div>}
     </section>
   )
 }
