@@ -37,7 +37,7 @@ BRANDS: dict[str, list[str]] = {
     "npci": ["npci.org.in"],
     "bhim": ["bhimupi.org.in", "npci.org.in"],
     "netflix": ["netflix.com"],
-    "microsoft": ["microsoft.com", "live.com", "office.com"],
+    "microsoft": ["microsoft.com", "live.com", "office.com", "microsoftonline.com", "outlook.com", "office365.com"],
     "apple": ["apple.com", "icloud.com"],
     "facebook": ["facebook.com", "fb.com"],
     "instagram": ["instagram.com"],
@@ -60,6 +60,41 @@ SUSPICIOUS_TLDS = {
     "rest", "fit", "buzz", "country", "kim", "loan", "men", "online",
     "support", "live", "icu", "cyou", "sbs", "monster", "zip", "mov", "shop",
 }
+
+# Platforms where anyone can host a page: popularity says nothing about the page itself.
+USER_CONTENT_HOSTS = {
+    "amazonaws.com", "cloudfront.net", "github.io", "githubusercontent.com", "firebaseapp.com",
+    "web.app", "pages.dev", "workers.dev", "vercel.app", "netlify.app", "herokuapp.com",
+    "blogspot.com", "wordpress.com", "weebly.com", "wixsite.com", "000webhostapp.com",
+    "azurewebsites.net", "windows.net", "appspot.com", "glitch.me", "replit.app", "repl.co",
+    "ngrok-free.app", "ngrok.io", "ngrok.app", "duckdns.org", "r2.dev", "ipfs.io", "dweb.link",
+    "square.site", "godaddysites.com", "webflow.io", "framer.app", "framer.website", "notion.site",
+    "canva.site", "my.canva.site", "linktr.ee", "forms.gle", "sites.google.com", "storage.googleapis.com",
+    "googleapis.com", "firebasestorage.googleapis.com", "surge.sh", "onrender.com", "fly.dev",
+    "translate.goog", "dropboxusercontent.com", "sharepoint.com", "myshopify.com", "jimdosite.com",
+    "yolasite.com", "strikingly.com", "mystrikingly.com", "tilda.ws", "carrd.co", "gitbook.io",
+    "trycloudflare.com", "loca.lt", "serveo.net", "telegra.ph", "t.me",
+}
+
+_TOP_DOMAINS: set[str] | None = None
+
+
+def top_domains() -> set[str]:
+    """Top 20k registered domains from the Tranco list (popularity, not a safety guarantee)."""
+    global _TOP_DOMAINS
+    if _TOP_DOMAINS is None:
+        from pathlib import Path
+        p = Path(__file__).parent / "data" / "top_domains.txt"
+        _TOP_DOMAINS = set(p.read_text().split()) if p.exists() else set()
+    return _TOP_DOMAINS
+
+
+def user_content_platform(host: str) -> str | None:
+    for d in USER_CONTENT_HOSTS:
+        if host == d or host.endswith("." + d):
+            return d
+    return None
+
 
 URL_BAIT_WORDS = [
     "login", "signin", "verify", "verification", "update", "kyc", "secure",
@@ -238,8 +273,15 @@ def analyze_url(raw_url: str) -> tuple[list[Evidence], dict]:
     if re.search(r"\d", reg.split(".")[0]) and not ipaddress_like(host):
         ev.append(Evidence("Digits in domain name", "Numbers inside a brand-like name (e.g. paytm1, sbi4) are a common look-alike trick.", 5))
 
+    platform = user_content_platform(host)
+    popular = (reg in top_domains() or host in top_domains()) and not platform and reg not in SHORTENERS and host not in SHORTENERS
+    info["popular_domain"] = popular
+    if platform:
+        ev.append(Evidence("Free hosting / user-content platform",
+                           f"The page is hosted on {platform}, where anyone can publish a page in minutes. Phishing kits often live here.", 15))
+
     # Brand impersonation
-    label = reg.split(".")[0]
+    label = reg.split(".")[0] if not platform else host.split(".")[0]
     deglyphed = label.translate(HOMOGLYPHS)
     for a, b in HOMOGLYPHS_MULTI:
         deglyphed = deglyphed.replace(a, b)
@@ -250,7 +292,7 @@ def analyze_url(raw_url: str) -> tuple[list[Evidence], dict]:
         if owns(host, domains):
             info["official_brand"] = brand
             break
-    else:
+    if not info.get("official_brand") and not popular:
         for brand, domains in BRANDS.items():
             official_labels = {registered_domain(d).split(".")[0] for d in domains}
             if len(brand) < 3:
@@ -279,6 +321,10 @@ def analyze_url(raw_url: str) -> tuple[list[Evidence], dict]:
 
     if info.get("official_brand"):
         ev.append(Evidence("Official domain", f"{reg} belongs to {info['official_brand'].upper()}.", -40, "trust"))
+    elif popular:
+        ev.append(Evidence("Popular, well-established website",
+                           f"{reg} is among the 20,000 most visited sites worldwide (Tranco list). Popular is not the same as safe, but phishing sites are almost never this popular.",
+                           -25, "trust"))
 
     return ev, info
 
