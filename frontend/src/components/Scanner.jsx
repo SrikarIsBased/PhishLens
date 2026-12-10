@@ -1,0 +1,120 @@
+import { useRef, useState } from 'react'
+import { scanMessage, scanQr, scanUrl } from '../api'
+import { MESSAGE_EXAMPLES, QR_EXAMPLES, URL_EXAMPLES } from '../examples'
+import ResultView from './ResultView'
+
+const TABS = [
+  { id: 'url', label: '🔗 Link' },
+  { id: 'message', label: '💬 SMS / WhatsApp' },
+  { id: 'qr', label: '📷 QR code' },
+]
+
+export default function Scanner() {
+  const [tab, setTab] = useState('message')
+  const [url, setUrl] = useState('')
+  const [text, setText] = useState('')
+  const [file, setFile] = useState(null)
+  const [preview, setPreview] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [result, setResult] = useState(null)
+  const fileInput = useRef(null)
+
+  const run = async (fn) => {
+    setLoading(true); setError(''); setResult(null)
+    try {
+      const r = await fn()
+      setResult(r)
+      setTimeout(() => document.getElementById('result')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+    } catch (e) {
+      setError(e.message.includes('Failed to fetch') ? 'Cannot reach the PhishLens API. Is the backend running on port 8000?' : e.message)
+    } finally { setLoading(false) }
+  }
+
+  const pickFile = (f) => {
+    if (!f) return
+    setFile(f); setPreview(URL.createObjectURL(f))
+  }
+
+  const loadQrExample = async (ex) => {
+    const blob = await fetch(ex.src).then(r => r.blob())
+    const f = new File([blob], ex.src.split('/').pop(), { type: blob.type })
+    pickFile(f)
+    run(() => scanQr(f))
+  }
+
+  const submit = (e) => {
+    e.preventDefault()
+    if (tab === 'url' && url.trim()) run(() => scanUrl(url.trim()))
+    if (tab === 'message' && text.trim()) run(() => scanMessage(text.trim()))
+    if (tab === 'qr' && file) run(() => scanQr(file))
+  }
+
+  return (
+    <section id="scan" className="mx-auto max-w-4xl px-4 py-12">
+      <div className="card p-6">
+        <div className="mb-5 flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/60">
+          {TABS.map(t => (
+            <button key={t.id} onClick={() => { setTab(t.id); setResult(null); setError('') }}
+              className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${tab === t.id ? 'bg-white shadow dark:bg-slate-900' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}`}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={submit} className="space-y-4">
+          {tab === 'url' && (
+            <>
+              <input className="field font-mono" placeholder="Paste a suspicious link, e.g. http://sbi-kyc-update.online/login"
+                value={url} onChange={e => setUrl(e.target.value)} autoFocus />
+              <Examples items={URL_EXAMPLES} onPick={v => { setUrl(v); run(() => scanUrl(v)) }} />
+            </>
+          )}
+          {tab === 'message' && (
+            <>
+              <textarea className="field min-h-36" placeholder="Paste the SMS, WhatsApp or email text you received..."
+                value={text} onChange={e => setText(e.target.value)} autoFocus />
+              <Examples items={MESSAGE_EXAMPLES} onPick={v => { setText(v); run(() => scanMessage(v)) }} />
+            </>
+          )}
+          {tab === 'qr' && (
+            <>
+              <div onClick={() => fileInput.current?.click()}
+                onDragOver={e => e.preventDefault()}
+                onDrop={e => { e.preventDefault(); pickFile(e.dataTransfer.files?.[0]) }}
+                className="flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 hover:border-indigo-500 dark:border-slate-700">
+                {preview
+                  ? <img src={preview} alt="QR preview" className="max-h-48 rounded-lg" />
+                  : <><span className="text-3xl">📷</span><span>Drop a QR screenshot or photo here, or click to choose</span><span className="text-xs">Works with UPI payment QRs and link QRs</span></>}
+                <input ref={fileInput} type="file" accept="image/*" className="hidden" onChange={e => pickFile(e.target.files?.[0])} />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-slate-500">Try a demo:</span>
+                {QR_EXAMPLES.map(ex => <button type="button" key={ex.src} className="chip" onClick={() => loadQrExample(ex)}>{ex.label}</button>)}
+              </div>
+            </>
+          )}
+          <button className="btn-primary w-full" disabled={loading}>
+            {loading ? <><Spinner /> Analysing...</> : 'Scan now'}
+          </button>
+        </form>
+        {error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">{error}</p>}
+      </div>
+
+      {result && <div className="mt-6"><ResultView result={result} onReset={() => setResult(null)} /></div>}
+    </section>
+  )
+}
+
+function Examples({ items, onPick }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-xs text-slate-500">Try an example:</span>
+      {items.map(ex => <button type="button" key={ex.label} className="chip" onClick={() => onPick(ex.value)}>{ex.label}</button>)}
+    </div>
+  )
+}
+
+function Spinner() {
+  return <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+}
