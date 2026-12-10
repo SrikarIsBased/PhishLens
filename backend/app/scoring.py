@@ -46,7 +46,7 @@ def recommendations(evidence: list[Evidence], verdict: str, kind: str) -> list[s
 
 def _finish(kind: str, input_text: str, evidence: list[Evidence], score: int, extra: dict, inconclusive=False) -> dict:
     v = verdict_for(score, inconclusive)
-    evidence = sorted(evidence, key=lambda e: -e.weight)
+    evidence = sorted(evidence, key=lambda e: -abs(e.weight))
     return {
         "kind": kind,
         "input": input_text,
@@ -58,34 +58,35 @@ def _finish(kind: str, input_text: str, evidence: list[Evidence], score: int, ex
     }
 
 
+def ml_weight(prob: float) -> int:
+    """Turn the model probability into points: up to +35 when confident it's phishing,
+    down to -10 when confident it's normal. Alone it can reach 'Suspicious' but never 'High Risk'."""
+    if prob >= 0.5:
+        return round(35 * (prob - 0.5) / 0.5)
+    return -round(10 * (0.5 - prob) / 0.5)
+
+
 def score_url(url: str) -> dict:
+    """Score = sum of the evidence weights (clamped 0-100), so every point is explained."""
     url = url.strip()
     if url.lower().startswith("upi://"):
         return score_upi(url)
     ev, info = analyze_url(url)
-    rule = sum(e.weight for e in ev)
     trusted = any(e.category == "trust" for e in ev)
     prob = url_phish_probability(info.get("url", url))
     ml = None
     if prob is not None:
         ml = {"phishing_probability": round(prob, 3)}
-        if not trusted:
-            if prob >= 0.5:
-                ev.append(Evidence("ML model flags this URL", f"Our URL classifier (trained on 235k labelled URLs) rates it {prob:.0%} phishing-like.",
-                                   int(prob * 30), "ml"))
-            else:
-                ev.append(Evidence("ML model: looks normal", f"URL classifier rates it {prob:.0%} phishing-like.", 0, "ml"))
-    if trusted:
-        score = clamp(rule)
-    elif prob is None:
-        score = clamp(rule)
-    else:
-        rule_pos = max(rule, 0)
-        score = clamp(max(rule_pos, 0.55 * rule_pos + 0.45 * prob * 100) + (10 if prob > 0.9 and rule_pos > 0 else 0))
-    signals = [e for e in ev if e.weight > 0]
-    inconclusive = (not signals and prob is not None and 0.35 <= prob < 0.5 and not trusted)
+        if trusted:
+            ev.append(Evidence("ML model not used", f"The classifier rated the name {prob:.0%} phishing-like, but the domain is verified/well-established, so that is ignored.", 0, "ml"))
+        elif prob >= 0.5:
+            ev.append(Evidence("ML model flags this URL", f"Our hostname classifier (trained on 219k labelled sites) rates it {prob:.0%} phishing-like.", ml_weight(prob), "ml"))
+        else:
+            ev.append(Evidence("ML model: name looks normal", f"Our hostname classifier rates it only {prob:.0%} phishing-like.", ml_weight(prob), "ml"))
+    score = clamp(sum(e.weight for e in ev))
+    signals = [e for e in ev if e.weight > 0 and e.category != "ml"]
+    inconclusive = (not signals and not trusted and prob is not None and 0.4 <= prob < 0.6)
     return _finish("url", url, ev, score, {"details": info, "ml": ml}, inconclusive)
-
 
 def score_upi(uri: str) -> dict:
     ev, info = analyze_upi(uri)
@@ -97,14 +98,15 @@ def score_message(text: str) -> dict:
     ev, info = analyze_message(text)
     msg_score = sum(e.weight for e in ev)
     url_results = [score_url(u) for u in info["urls"][:3]]
-    worst = max((r["risk_score"] for r in url_results), default=0)
     if url_results:
         worst_r = max(url_results, key=lambda r: r["risk_score"])
         if worst_r["risk_score"] >= 30:
+            # a dangerous link counts fully on its own, and adds 60% on top of scam language
+            w = round(worst_r["risk_score"] * (1.0 if msg_score <= 0 else 0.6))
             ev.append(Evidence("Suspicious link inside message",
-                               f"{worst_r['input']} scored {worst_r['risk_score']}/100 ({worst_r['verdict']}).",
-                               0, "link", info["url_spans"][:3]))
-    score = clamp(max(msg_score, worst) + (0.35 * min(msg_score, worst)))
+                               f"{worst_r['input']} scored {worst_r['risk_score']}/100 ({worst_r['verdict']}) on its own.",
+                               w, "link", info["url_spans"][:3]))
+    score = clamp(sum(e.weight for e in ev))
     words = len(text.split())
     inconclusive = words < 4 and not ev
     highlights = []
