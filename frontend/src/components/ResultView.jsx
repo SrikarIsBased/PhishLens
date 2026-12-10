@@ -1,0 +1,145 @@
+const VERDICT_STYLE = {
+  'High Risk': { ring: 'text-red-500', badge: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300', icon: '⛔', blurb: 'Very likely a scam. Do not interact.' },
+  Suspicious: { ring: 'text-amber-500', badge: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300', icon: '⚠️', blurb: 'Several warning signs. Verify before acting.' },
+  'Low Risk': { ring: 'text-emerald-500', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', icon: '✅', blurb: 'No strong scam signals found.' },
+  Inconclusive: { ring: 'text-slate-400', badge: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200', icon: '❔', blurb: 'Not enough information to decide.' },
+}
+
+function Gauge({ score, verdict }) {
+  const s = VERDICT_STYLE[verdict] || VERDICT_STYLE.Inconclusive
+  const r = 52, c = 2 * Math.PI * r
+  return (
+    <div className="relative h-36 w-36 shrink-0">
+      <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
+        <circle cx="60" cy="60" r={r} strokeWidth="10" className="fill-none stroke-slate-200 dark:stroke-slate-800" />
+        <circle cx="60" cy="60" r={r} strokeWidth="10" strokeLinecap="round" stroke="currentColor"
+          className={`fill-none transition-all duration-700 ${s.ring}`}
+          strokeDasharray={c} strokeDashoffset={c - (c * score) / 100} />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-4xl font-bold tabular-nums">{score}</span>
+        <span className="text-xs text-slate-500">risk / 100</span>
+      </div>
+    </div>
+  )
+}
+
+function Highlighted({ text, highlights }) {
+  if (!highlights?.length) return <p className="whitespace-pre-wrap">{text}</p>
+  const parts = []
+  let pos = 0
+  // merge overlapping spans
+  const merged = []
+  for (const h of highlights) {
+    const last = merged[merged.length - 1]
+    if (last && h.start < last.end) { last.end = Math.max(last.end, h.end); last.labels.add(h.label) }
+    else merged.push({ ...h, labels: new Set([h.label]) })
+  }
+  merged.forEach((h, i) => {
+    if (h.start > pos) parts.push(<span key={`t${i}`}>{text.slice(pos, h.start)}</span>)
+    parts.push(
+      <mark key={`h${i}`} title={[...h.labels].join(' • ')}
+        className="cursor-help rounded bg-red-200/70 px-0.5 text-red-900 underline decoration-red-500 decoration-wavy underline-offset-4 dark:bg-red-500/25 dark:text-red-200">
+        {text.slice(h.start, h.end)}
+      </mark>)
+    pos = h.end
+  })
+  if (pos < text.length) parts.push(<span key="end">{text.slice(pos)}</span>)
+  return <p className="whitespace-pre-wrap leading-7">{parts}</p>
+}
+
+function EvidenceItem({ e }) {
+  const positive = e.weight > 0
+  const tone = e.weight < 0 ? 'bg-emerald-500' : e.weight >= 30 ? 'bg-red-500' : e.weight >= 15 ? 'bg-amber-500' : e.weight > 0 ? 'bg-yellow-400' : 'bg-slate-400'
+  return (
+    <li className="flex gap-3 py-3">
+      <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${tone}`} />
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold">{e.label}</span>
+          {e.category === 'ml' && <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">ML</span>}
+          {e.category === 'brand' && <span className="rounded bg-fuchsia-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-fuchsia-700 dark:bg-fuchsia-500/20 dark:text-fuchsia-300">Brand</span>}
+          <span className={`ml-auto text-xs tabular-nums ${positive ? 'text-red-500' : 'text-emerald-500'}`}>
+            {e.weight > 0 ? `+${e.weight}` : e.weight < 0 ? e.weight : ''}
+          </span>
+        </div>
+        <p className="text-sm text-slate-600 dark:text-slate-400">{e.detail}</p>
+      </div>
+    </li>
+  )
+}
+
+export default function ResultView({ result, onReset }) {
+  const s = VERDICT_STYLE[result.verdict] || VERDICT_STYLE.Inconclusive
+  const details = result.details || {}
+  return (
+    <div className="card animate-[fadeIn_.3s_ease] p-6" id="result">
+      <div className="flex flex-col items-center gap-6 sm:flex-row">
+        <Gauge score={result.risk_score} verdict={result.verdict} />
+        <div className="flex-1 text-center sm:text-left">
+          <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-bold ${s.badge}`}>{s.icon} {result.verdict}</span>
+          <p className="mt-2 text-lg font-medium">{s.blurb}</p>
+          {result.kind === 'qr' && result.decoded && (
+            <p className="mt-2 break-all text-sm text-slate-500">QR contains ({result.qr_kind.toUpperCase()}): <code className="text-slate-800 dark:text-slate-200">{result.decoded}</code></p>
+          )}
+          {result.kind === 'url' && <p className="mt-1 break-all text-sm text-slate-500">{details.host}</p>}
+          {result.ml && <p className="mt-1 text-xs text-slate-500">ML phishing probability: {(result.ml.phishing_probability * 100).toFixed(1)}%</p>}
+        </div>
+        {onReset && <button className="btn-ghost self-start" onClick={onReset}>New scan</button>}
+      </div>
+
+      {(result.kind === 'upi' || result.qr_kind === 'upi') && (
+        <div className="mt-6 grid grid-cols-2 gap-3 rounded-xl bg-slate-100 p-4 text-sm sm:grid-cols-4 dark:bg-slate-800/60">
+          <div><div className="text-xs text-slate-500">Pays to</div><div className="break-all font-mono">{details.payee_vpa || '—'}</div></div>
+          <div><div className="text-xs text-slate-500">Display name</div><div>{details.payee_name || '—'}</div></div>
+          <div><div className="text-xs text-slate-500">Amount</div><div>{details.amount ? `₹${details.amount}` : 'Not set'}</div></div>
+          <div><div className="text-xs text-slate-500">Note</div><div>{details.note || '—'}</div></div>
+        </div>
+      )}
+
+      {result.kind === 'message' && (
+        <div className="mt-6">
+          <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">Message, with suspicious parts highlighted</h3>
+          <div className="rounded-xl bg-slate-100 p-4 text-sm dark:bg-slate-800/60">
+            <Highlighted text={result.input} highlights={result.highlights} />
+          </div>
+        </div>
+      )}
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Why we think so ({result.evidence.length})</h3>
+          {result.evidence.length === 0
+            ? <p className="py-3 text-sm text-slate-500">No warning signs matched.</p>
+            : <ul className="divide-y divide-slate-200 dark:divide-slate-800">{result.evidence.map((e, i) => <EvidenceItem key={i} e={e} />)}</ul>}
+        </div>
+        <div className="lg:col-span-2">
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">What you should do</h3>
+          <ul className="mt-3 space-y-2">
+            {result.recommendations.map((r, i) => (
+              <li key={i} className="flex gap-2 rounded-xl bg-indigo-50 p-3 text-sm dark:bg-indigo-500/10"><span>👉</span><span>{r}</span></li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      {result.links?.length > 0 && (
+        <div className="mt-6">
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Links found in the message</h3>
+          <ul className="mt-2 space-y-2">
+            {result.links.map((l, i) => {
+              const ls = VERDICT_STYLE[l.verdict] || VERDICT_STYLE.Inconclusive
+              return (
+                <li key={i} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-800">
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${ls.badge}`}>{l.risk_score}</span>
+                  <code className="break-all">{l.input}</code>
+                  <span className="ml-auto shrink-0 text-xs text-slate-500">{l.evidence.filter(e => e.weight > 0).length} signals</span>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      )}
+    </div>
+  )
+}
