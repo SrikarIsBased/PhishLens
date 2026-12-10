@@ -90,7 +90,7 @@ MESSAGE_PATTERNS: list[tuple[str, str, int, str]] = [
     (r"\b(collect\s*request|approve\s+(the\s+)?(request|payment)|scan\s+(this|the)\s+qr|enter\s+(your\s+)?upi\s*pin\s+to\s+receive|to\s+receive\s+(the\s+)?(money|amount|payment|refund))\b",
      "'Pay to receive' UPI trick", 35,
      "You never need to enter your UPI PIN or scan a QR to RECEIVE money. PIN = money leaving your account."),
-    (r"\b(refund|tax\s*refund|income\s*tax|electricity\s*bill|bill\s*(is\s*)?(unpaid|pending|overdue)|parcel|courier|customs|fedex|delivery\s*failed)\b",
+    (r"\b(refund|tax\s*refund|income\s*tax|electricity|bill\s+(was\s+|is\s+)?not\s+(updated|paid)|bill\s*(is\s*)?(unpaid|pending|overdue)|parcel|courier|customs|fedex|delivery\s*failed)\b",
      "Refund / bill / parcel pretext", 15,
      "Fake refunds, unpaid bills and stuck parcels are common lures."),
     (r"\b(work\s*from\s*home|part[\s-]?time\s*job|earn\s+(rs\.?|₹|inr)?\s*\d+|daily\s+income|like\s+(youtube\s+)?videos|task\s*based|telegram\s*task|investment\s*plan|double\s+your\s+money|guaranteed\s+returns?)\b",
@@ -102,6 +102,9 @@ MESSAGE_PATTERNS: list[tuple[str, str, int, str]] = [
     (r"\b(anydesk|teamviewer|quick\s*support|rustdesk|airdroid|screen\s*shar(e|ing)|download\s+(this|the)\s+app|install\s+(this|the)\s+(app|apk)|\.apk)\b",
      "Asks to install remote-access app / APK", 35,
      "Remote-access apps and unknown APKs give scammers full control of your phone."),
+    (r"\b(join\s+(our|the|my)\s+(telegram|whatsapp)|telegram\s+(group|channel)|no\s+investment|contact\s+(our|the)\s+\w+\s+officer)\b",
+     "Moves you to Telegram / WhatsApp / a private \"officer\"", 15,
+     "Scammers move you off official channels to private groups or fake officers they control."),
     (r"\b(dear\s+(customer|user|sir|madam|account\s*holder)|valued\s+customer)\b",
      "Generic greeting", 5,
      "Your real bank usually addresses you by name."),
@@ -158,6 +161,7 @@ def levenshtein(a: str, b: str) -> int:
     return prev[-1]
 
 
+HOMOGLYPHS_MULTI = [("rn", "m"), ("vv", "w"), ("cl", "d")]
 HOMOGLYPHS = str.maketrans({"0": "o", "1": "l", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s", "!": "i", "|": "l"})
 
 
@@ -237,6 +241,10 @@ def analyze_url(raw_url: str) -> tuple[list[Evidence], dict]:
     # Brand impersonation
     label = reg.split(".")[0]
     deglyphed = label.translate(HOMOGLYPHS)
+    for a, b in HOMOGLYPHS_MULTI:
+        deglyphed = deglyphed.replace(a, b)
+    raw_tokens = {t for t in re.split(r"[-_.]", label) if t}
+    tokens = raw_tokens | {t for t in re.split(r"[-_.]", deglyphed) if t}
     full_lower = (host + p.path + "?" + p.query).lower()
     for brand, domains in BRANDS.items():
         if owns(host, domains):
@@ -249,18 +257,18 @@ def analyze_url(raw_url: str) -> tuple[list[Evidence], dict]:
                 continue
             # look-alike of the registered label
             for ol in official_labels | {brand}:
-                if len(ol) >= 4 and label != ol and (deglyphed == ol or (levenshtein(label, ol) <= (1 if len(ol) <= 6 else 2) and abs(len(label) - len(ol)) <= 2)):
+                if len(ol) >= 4 and label != ol and ol not in raw_tokens and (deglyphed == ol or ol in tokens or any(t != ol and abs(len(t) - len(ol)) <= 2 and levenshtein(t, ol) <= (1 if len(ol) <= 6 else 2) for t in tokens | {label, deglyphed})):
                     ev.append(Evidence("Look-alike brand domain", f"'{reg}' imitates {brand.upper()} (official: {', '.join(domains[:2])}).", 45, "brand"))
                     break
             else:
-                if re.search(rf"(?<![a-z]){re.escape(brand)}(?![a-z])", full_lower) or (len(brand) >= 5 and brand in label):
+                if re.search(rf"(?<![a-z]){re.escape(brand)}(?![a-z])", full_lower) or (len(brand) >= 4 and (brand in raw_tokens or label.startswith(brand))) or (official_labels & raw_tokens):
                     ev.append(Evidence("Brand name on unofficial site", f"The link mentions {brand.upper()} but is hosted on '{reg}', not {', '.join(domains[:2])}.", 35, "brand"))
                 else:
                     continue
             break
 
     bait = [w for w in URL_BAIT_WORDS if w in full_lower]
-    if bait:
+    if bait and not info.get("official_brand"):
         ev.append(Evidence("Phishing keywords in link", f"Contains: {', '.join(sorted(set(bait))[:6])}.", min(5 * len(bait), 15)))
 
     if re.search(r"\.(apk|exe|scr|bat|msi)(\?|$)", p.path.lower()):
