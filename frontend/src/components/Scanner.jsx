@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { scanMessage, scanQr, scanUrl } from '../api'
 import { MESSAGE_EXAMPLES, QR_EXAMPLES, URL_EXAMPLES } from '../examples'
 import ResultView from './ResultView'
@@ -39,6 +39,19 @@ export default function Scanner() {
       setError(e.message.includes('Failed to fetch') ? 'Cannot reach the PhishLens API. Is the backend running on port 8000?' : e.message)
     } finally { setLoading(false) }
   }
+
+  // Deep links: /?url=... or /?text=... (used by the browser extension's "Full explanation")
+  const didInit = useRef(false)
+  useEffect(() => {
+    if (didInit.current) return
+    didInit.current = true
+    const q = new URLSearchParams(window.location.search)
+    const u = q.get('url'), t = q.get('text')
+    if (u) { setTab('url'); setUrl(u); run(() => scanUrl(u)) }
+    else if (t) { setTab('message'); setText(t); run(() => scanMessage(t)) }
+    if (u || t) window.history.replaceState(null, '', window.location.pathname)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const pickFile = (f) => {
     if (!f) return
