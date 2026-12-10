@@ -1,21 +1,36 @@
 from __future__ import annotations
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 
+from .auth import client_hash, optional_user
 from .config import CORS_ORIGIN_REGEX, CORS_ORIGINS, MAX_UPLOAD_BYTES, SCORING_VERSION, VERDICTS
+from .db import User, get_db, init_db
 from .ml import model_metrics, model_version, _model
 from .qr import decode_qr
+from .routes_account import router as account_router
 from .rules import Evidence
+from .scans import check_quota, record_scan
 from .scoring import score_message, score_upi, score_url, _finish
-from .security import SecurityMiddleware
+from .security import SecurityMiddleware, client_key
 
-app = FastAPI(title="PhishLens API", version="0.2.0",
+
+@asynccontextmanager
+async def lifespan(_app):
+    init_db()
+    yield
+
+
+app = FastAPI(title="PhishLens API", version="0.3.0", lifespan=lifespan,
               description="Explainable phishing / UPI-scam detection for URLs, messages and QR codes.")
 app.add_middleware(SecurityMiddleware)
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_origin_regex=CORS_ORIGIN_REGEX,
-                   allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+                   allow_methods=["GET", "POST", "PATCH", "DELETE"], allow_headers=["Content-Type"])
+app.include_router(account_router)
 
 
 class UrlIn(BaseModel):
@@ -26,6 +41,19 @@ class UrlIn(BaseModel):
 class MessageIn(BaseModel):
     text: str = Field(..., min_length=1, max_length=5000)
     live: bool = True
+
+
+class ScanContext:
+    """Quota check before the scan, persistence after it."""
+
+    def __init__(self, request: Request, user: User | None = Depends(optional_user), db: Session = Depends(get_db)):
+        self.user, self.db = user, db
+        self.chash = client_hash(client_key(request))
+        check_quota(db, user, self.chash)
+
+    def done(self, result: dict, input_text: str) -> dict:
+        record_scan(self.db, result, self.user, self.chash, input_text)
+        return result
 
 
 @app.get("/api/health")
@@ -41,26 +69,25 @@ def model_info():
 
 
 @app.post("/api/scan/url")
-def scan_url(body: UrlIn):
-    return score_url(body.url, live=body.live)
+def scan_url(body: UrlIn, ctx: ScanContext = Depends()):
+    return ctx.done(score_url(body.url, live=body.live), body.url)
 
 
 @app.post("/api/scan/message")
-def scan_message(body: MessageIn):
-    return score_message(body.text, live=body.live)
+def scan_message(body: MessageIn, ctx: ScanContext = Depends()):
+    return ctx.done(score_message(body.text, live=body.live), body.text)
 
 
 @app.post("/api/scan/qr")
-async def scan_qr(file: UploadFile = File(...)):
+def scan_qr(file: UploadFile = File(...), ctx: ScanContext = Depends()):
     chunks, size = [], 0
-    while chunk := await file.read(256 * 1024):
+    while chunk := file.file.read(256 * 1024):
         size += len(chunk)
         if size > MAX_UPLOAD_BYTES:
             raise HTTPException(413, f"Image too large (max {MAX_UPLOAD_BYTES // (1024 * 1024)} MB).")
         chunks.append(chunk)
-    data = b"".join(chunks)
     try:
-        texts = decode_qr(data)
+        texts = decode_qr(b"".join(chunks))
     except ValueError as e:
         raise HTTPException(400, str(e))
     if not texts:
@@ -77,4 +104,4 @@ async def scan_qr(file: UploadFile = File(...)):
     res["decoded"] = payload
     res["qr_kind"] = res["kind"]
     res["kind"] = "qr"
-    return res
+    return ctx.done(res, payload)

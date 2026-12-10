@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { scanMessage, scanQr, scanUrl } from '../api'
+import { clearServerHistory, getScan, getServerHistory, scanMessage, scanQr, scanUrl } from '../api'
 import { MESSAGE_EXAMPLES, QR_EXAMPLES, URL_EXAMPLES } from '../examples'
 import ResultView from './ResultView'
 import History from './History'
@@ -11,7 +11,7 @@ const TABS = [
   { id: 'qr', label: '📷 QR code' },
 ]
 
-export default function Scanner() {
+export default function Scanner({ user }) {
   const [tab, setTab] = useState('message')
   const [url, setUrl] = useState('')
   const [text, setText] = useState('')
@@ -23,10 +23,29 @@ export default function Scanner() {
   const [lang, setLang] = useState(() => localStorage.getItem('pl-lang') || 'en')
   const changeLang = (l) => { setLang(l); localStorage.setItem('pl-lang', l) }
   const [history, setHistory] = useState(loadHistory)
+  const serverHistory = !!user?.history_opt_in
+  const refreshServerHistory = () => getServerHistory()
+    .then(d => setHistory(d.items.map(s => ({ id: s.scan_id, at: s.scanned_at, result: s, server: true }))))
+    .catch(() => {})
+  useEffect(() => {
+    if (serverHistory) refreshServerHistory()
+    else setHistory(loadHistory())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serverHistory])
   const fileInput = useRef(null)
   const showResult = (r) => {
     setResult(r)
     setTimeout(() => document.getElementById('result')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+  }
+  const openHistory = async (h) => {
+    try {
+      const r = h.server ? await getScan(h.id) : h.result
+      setTab(r.kind === 'upi' ? 'qr' : r.kind); showResult(r)
+    } catch (e) { setError(e.message) }
+  }
+  const clearAll = async () => {
+    if (serverHistory) { await clearServerHistory().catch(() => {}); setHistory([]) }
+    else setHistory(clearHistory())
   }
 
   const run = async (fn) => {
@@ -34,7 +53,8 @@ export default function Scanner() {
     try {
       const r = await fn()
       showResult(r)
-      setHistory(addToHistory(r))
+      if (serverHistory) refreshServerHistory()
+      else setHistory(addToHistory(r))
     } catch (e) {
       setError(e.message.includes('Failed to fetch') ? 'Cannot reach the PhishLens API. Is the backend running on port 8000?' : e.message)
     } finally { setLoading(false) }
@@ -124,7 +144,7 @@ export default function Scanner() {
       </div>
 
       {result && <div className="mt-6"><ResultView result={result} lang={lang} setLang={changeLang} onReset={() => setResult(null)} /></div>}
-      <History items={history} onOpen={(r) => { setTab(r.kind === 'upi' ? 'qr' : r.kind); showResult(r) }} onClear={() => setHistory(clearHistory())} />
+      <History items={history} onOpen={openHistory} onClear={clearAll} where={serverHistory ? 'saved to your account' : 'stored only in this browser'} />
     </section>
   )
 }

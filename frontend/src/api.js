@@ -7,8 +7,19 @@ async function handle(res) {
   return res.json()
 }
 
-const json = (path, body) =>
-  fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(handle)
+const json = (path, body, method = 'POST') =>
+  fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(handle)
+
+// accounts (session is an HttpOnly cookie set by the API; JS never sees the token)
+export const register = (email, password) => json('/api/auth/register', { email, password })
+export const login = (email, password) => json('/api/auth/login', { email, password })
+export const logout = () => json('/api/auth/logout', {})
+export const getMe = () => fetch('/api/me').then(r => (r.status === 401 ? null : handle(r)))
+export const updateMe = (patch) => json('/api/me', patch, 'PATCH')
+export const getServerHistory = () => fetch('/api/me/history').then(handle)
+export const clearServerHistory = () => fetch('/api/me/history', { method: 'DELETE' }).then(handle)
+export const getScan = (id) => fetch(`/api/scans/${encodeURIComponent(id)}`).then(handle)
+export const deleteAccount = (password) => json('/api/me', { password }, 'DELETE')
 
 export const scanUrl = (url) => json('/api/scan/url', { url })
 export const scanMessage = (text) => json('/api/scan/message', { text })

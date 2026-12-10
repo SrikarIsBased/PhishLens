@@ -6,3 +6,6 @@ dist/
 backend/ml/data/
 .env
 .claude/settings.local.json
+backend/data/
+*.db
+*.sqlite3

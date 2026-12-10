@@ -7,3 +7,5 @@ pandas>=2.2
 joblib>=1.4
 numpy>=2.0
 opencv-python-headless>=4.10
+# one data layer for SQLite (dev) and PostgreSQL (Docker)
+sqlalchemy>=2.0

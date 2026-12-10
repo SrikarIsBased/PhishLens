@@ -200,3 +200,26 @@ All settings come from environment variables (see `backend/app/config.py`); noth
 Outbound requests to user-supplied links (short-link expansion) go only through `backend/app/safe_fetch.py`:
 http/https on ports 80/443, every DNS answer must be a public address, the connection is pinned to the checked IP
 (no DNS rebinding), HEAD only, max 5 redirects each re-validated, 4 s per hop and 10 s total.
+
+## Accounts and privacy
+
+Scanning never needs an account. Guests get 50 scans a day (per keyed-hashed IP), signed-in users 500.
+
+- **Sign-in**: email + password (scrypt hash, salted). The session is a random token in an `HttpOnly`,
+  `SameSite=Lax` cookie; the database stores only its SHA-256. Login and registration are throttled per IP and
+  per email, and the error never reveals whether an email is registered.
+- **History is opt-in.** With it off (the default) PhishLens keeps no copy of what you scanned: only the kind,
+  verdict, score and versions are stored, for aggregate statistics. With it on, your scans and full results are
+  saved to your account and can be reopened (`/api/scans/{id}`, owner only).
+- **Clear history** removes the saved inputs and results; **Delete account** (password required) removes the
+  account and sessions. Raw IP addresses are never stored.
+- Data lives in SQLite (`backend/data/phishlens.db`) for development and PostgreSQL in Docker, set by
+  `PHISHLENS_DATABASE_URL`. See `backend/.env.example` for every setting.
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/auth/register`, `/login`, `/logout` | Account and session |
+| `GET/PATCH /api/me` | Profile, `history_opt_in`, `language` |
+| `GET/DELETE /api/me/history` | Saved scans |
+| `GET /api/scans/{id}` | One saved scan (owner only) |
+| `DELETE /api/me` | Delete account |

@@ -30,3 +30,16 @@ RATE_LIMIT_PER_MIN = int(os.getenv("PHISHLENS_RATE_LIMIT_PER_MIN", "30"))
 TRUST_PROXY = os.getenv("PHISHLENS_TRUST_PROXY", "0") == "1"  # use X-Forwarded-For only behind our own proxy
 MAX_UPLOAD_BYTES = int(os.getenv("PHISHLENS_MAX_UPLOAD_BYTES", str(8 * 1024 * 1024)))
 MAX_IMAGE_PIXELS = int(os.getenv("PHISHLENS_MAX_IMAGE_PIXELS", str(25_000_000)))
+
+# --- data & accounts -------------------------------------------------------------
+_DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+DATABASE_URL = os.getenv("PHISHLENS_DATABASE_URL", "sqlite:///" + os.path.join(_DATA_DIR, "phishlens.db").replace("\\", "/"))
+# Used to keyed-hash client IPs (guest quotas) so raw IPs are never stored. If unset (local dev)
+# a random key is generated per process: quotas then reset on restart, which is fine for dev.
+SECRET_KEY = os.getenv("PHISHLENS_SECRET_KEY") or None
+SESSION_DAYS = int(os.getenv("PHISHLENS_SESSION_DAYS", "14"))
+COOKIE_SECURE = os.getenv("PHISHLENS_COOKIE_SECURE", "0") == "1"   # set 1 when served over HTTPS
+ADMIN_EMAILS = {e.lower() for e in _list("PHISHLENS_ADMIN_EMAILS", "")}
+GUEST_DAILY_SCANS = int(os.getenv("PHISHLENS_GUEST_DAILY_SCANS", "50"))
+USER_DAILY_SCANS = int(os.getenv("PHISHLENS_USER_DAILY_SCANS", "500"))
+LOGIN_ATTEMPTS_PER_15MIN = int(os.getenv("PHISHLENS_LOGIN_ATTEMPTS_PER_15MIN", "10"))

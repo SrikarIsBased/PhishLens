@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import Scanner from './components/Scanner'
 import ModelCard from './components/ModelCard'
+import { AccountMenu, AuthDialog } from './components/Account'
+import { getMe } from './api'
 
 function useDarkMode() {
   const [dark, setDark] = useState(() => {
@@ -23,6 +25,9 @@ const FEATURES = [
 
 export default function App() {
   const [dark, setDark] = useDarkMode()
+  const [user, setUser] = useState(null)
+  const [authOpen, setAuthOpen] = useState(false)
+  useEffect(() => { getMe().then(setUser).catch(() => {}) }, [])
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/80 backdrop-blur dark:border-slate-800 dark:bg-slate-950/80">
@@ -35,6 +40,9 @@ export default function App() {
             <a href="#how" className="hidden rounded-lg px-3 py-2 hover:bg-slate-100 sm:inline dark:hover:bg-slate-800">How it works</a>
             <button onClick={() => setDark(!dark)} aria-label="Toggle dark mode"
               className="rounded-lg px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800">{dark ? '☀️' : '🌙'}</button>
+            {user
+              ? <AccountMenu user={user} setUser={setUser} />
+              : <button onClick={() => setAuthOpen(true)} className="btn-primary px-4 py-2">Sign in</button>}
           </nav>
         </div>
       </header>
@@ -43,7 +51,7 @@ export default function App() {
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.18),transparent_60%)]" />
         <div className="mx-auto max-w-4xl px-4 pb-4 pt-16 text-center">
           <span className="rounded-full border border-indigo-300 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:border-indigo-500/40 dark:bg-indigo-500/10 dark:text-indigo-300">
-            Free • No sign-up • Explainable
+            Free • No sign-up needed • Explainable
           </span>
           <h1 className="mt-5 text-4xl font-extrabold tracking-tight sm:text-6xl">
             See through <span className="bg-gradient-to-r from-indigo-500 to-fuchsia-500 bg-clip-text text-transparent">scams</span> before you click.
@@ -58,7 +66,8 @@ export default function App() {
         </div>
       </section>
 
-      <Scanner />
+      <Scanner user={user} />
+      {authOpen && <AuthDialog onClose={() => setAuthOpen(false)} onSignedIn={(u) => { setUser(u); setAuthOpen(false) }} />}
 
       <section id="how" className="mx-auto max-w-6xl px-4 py-12">
         <h2 className="text-center text-3xl font-bold">How PhishLens works</h2>
