@@ -1,4 +1,25 @@
+import { useState } from 'react'
 import { LANGS, tr } from '../i18n'
+import { openReport, summaryText } from '../report'
+
+function Actions({ result }) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(summaryText(result))
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch { /* clipboard blocked: ignore */ }
+  }
+  const share = () => navigator.share({ title: 'PhishLens warning', text: summaryText(result) }).catch(() => {})
+  return (
+    <div className="mt-6 flex flex-wrap gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+      <button className="btn-ghost" onClick={() => openReport(result)}>📄 Download report (PDF)</button>
+      <button className="btn-ghost" onClick={copy}>{copied ? '✅ Copied' : '📋 Copy warning for family'}</button>
+      {navigator.share && <button className="btn-ghost" onClick={share}>📤 Share</button>}
+    </div>
+  )
+}
 
 const VERDICT_STYLE = {
   'High Risk': { ring: 'text-red-500', badge: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300', icon: '⛔', blurb: 'Very likely a scam. Do not interact.' },
@@ -181,6 +202,7 @@ export default function ResultView({ result, onReset, lang = 'en', setLang }) {
           </ul>
         </div>
       )}
+      <Actions result={result} />
     </div>
   )
 }
