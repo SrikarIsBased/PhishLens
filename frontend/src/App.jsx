@@ -31,8 +31,8 @@ export default function App() {
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-indigo-600 text-white">🔎</span> PhishLens
           </a>
           <nav className="ml-auto flex items-center gap-1 text-sm">
-            <a href="#scan" className="rounded-lg px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800">Scan</a>
-            <a href="#how" className="rounded-lg px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800">How it works</a>
+            <a href="#scan" className="hidden rounded-lg px-3 py-2 hover:bg-slate-100 sm:inline dark:hover:bg-slate-800">Scan</a>
+            <a href="#how" className="hidden rounded-lg px-3 py-2 hover:bg-slate-100 sm:inline dark:hover:bg-slate-800">How it works</a>
             <button onClick={() => setDark(!dark)} aria-label="Toggle dark mode"
               className="rounded-lg px-3 py-2 hover:bg-slate-100 dark:hover:bg-slate-800">{dark ? '☀️' : '🌙'}</button>
           </nav>
