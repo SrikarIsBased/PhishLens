@@ -85,7 +85,7 @@ def live_checks(ev: list[Evidence], info: dict, trusted: bool, depth: int) -> No
             final = score_url(chain[-1], live=True, _depth=1)
             info["final_url"] = chain[-1]
             info["final_result"] = {k: final[k] for k in ("verdict", "risk_score", "evidence")}
-            w = round(final["risk_score"] * 0.8) if final["risk_score"] >= 30 else -10
+            w = 0  # set in score_url so the total follows the destination
             ev.append(Evidence("Short link expanded", f"It really leads to {chain[-1]} after {len(chain) - 1} redirect(s). That destination scored {final['risk_score']}/100 ({final['verdict']}).", w, "link"))
         else:
             ev.append(Evidence("Short link could not be expanded", "The real destination is hidden. Treat it with caution.", 5, "link"))
@@ -126,6 +126,10 @@ def score_url(url: str, live: bool = False, _depth: int = 0) -> dict:
             ev.append(Evidence("ML model flags this URL", f"Our hostname classifier (trained on 219k labelled sites) rates it {prob:.0%} phishing-like.", ml_weight(prob), "ml"))
         else:
             ev.append(Evidence("ML model: name looks normal", f"Our hostname classifier rates it only {prob:.0%} phishing-like.", ml_weight(prob), "ml"))
+    if "final_result" in info:
+        # once we know the real destination, the short link is exactly as risky as where it goes (+5 for hiding it)
+        exp = next(e for e in ev if e.label == "Short link expanded")
+        exp.weight = (info["final_result"]["risk_score"] + 5) - sum(e.weight for e in ev if e is not exp)
     score = clamp(sum(e.weight for e in ev))
     signals = [e for e in ev if e.weight > 0 and e.category != "ml"]
     inconclusive = (not signals and not trusted and prob is not None and 0.4 <= prob < 0.6)
