@@ -98,6 +98,36 @@ const AUTH_TONE = {
   softfail: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300',
 }
 
+const INTEL_TONE = {
+  listed: ['⛔', 'Listed', 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300'],
+  suspicious: ['⚠️', 'Reported', 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'],
+  not_listed: ['○', 'Not listed', 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'],
+  error: ['…', 'Unavailable', 'bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400'],
+  skipped: ['…', 'Skipped', 'bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400'],
+}
+
+function IntelPanel({ items }) {
+  return (
+    <div className="mt-6 rounded-xl bg-slate-100 p-4 text-sm dark:bg-slate-800/60">
+      <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Threat intelligence</div>
+      <ul className="mt-2 space-y-1.5">
+        {items.map((r, i) => {
+          const [icon, label, tone] = INTEL_TONE[r.status] || INTEL_TONE.skipped
+          return (
+            <li key={i} className="flex flex-wrap items-center gap-2">
+              <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${tone}`}>{icon} {label}</span>
+              <span className="font-medium">{r.provider}</span>
+              {r.detail && <span className="text-xs text-slate-500">{r.detail}</span>}
+              {r.reference?.startsWith('https://') && <a className="text-xs text-indigo-600 underline dark:text-indigo-400" href={r.reference} target="_blank" rel="noreferrer noopener">record</a>}
+            </li>
+          )
+        })}
+      </ul>
+      <p className="mt-2 text-xs text-slate-500">Not being on a blocklist does not mean safe: new scam sites appear every hour.</p>
+    </div>
+  )
+}
+
 function EmailPanel({ d }) {
   const auth = d.authentication || {}
   const row = (label, value) => value ? (
@@ -201,6 +231,8 @@ export default function ResultView({ result, onReset, lang = 'en', setLang }) {
           )}
         </div>
       )}
+
+      {details.threat_intel?.length > 0 && <IntelPanel items={details.threat_intel} />}
 
       {result.kind === 'email' && <EmailPanel d={details} />}
 

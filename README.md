@@ -239,3 +239,20 @@ Upload a `.eml` file or paste the original message source (Gmail: *Show original
   macro-enabled Office files, HTML attachments, archives.
 
 Demo emails are in `frontend/public/demo/*.eml` (fictional senders and domains).
+
+## Threat intelligence
+
+Live URL scans are also checked against threat-intelligence sources behind one provider interface
+(`backend/app/intel.py`): parallel lookups, a 6 s overall timeout, per-provider rate limits, and caching
+(6 h for listings, 30 min for "not listed"). Errors and timeouts are shown as "unavailable", never as clean.
+
+| Provider | Needs | What is sent |
+|---|---|---|
+| OpenPhish community feed | nothing (on by default) | nothing: the feed is downloaded every 6 h and searched locally |
+| Google Safe Browsing v4 | `PHISHLENS_SAFE_BROWSING_KEY` | the URL |
+| URLhaus (abuse.ch) | `PHISHLENS_URLHAUS_KEY` | the URL |
+| PhishTank | `PHISHLENS_PHISHTANK_KEY` (registration closed to new users) | the URL |
+| VirusTotal | `PHISHLENS_VIRUSTOTAL_KEY` | an existing-report lookup only; PhishLens never submits URLs |
+
+A listing by one provider adds +70 (Malicious on its own), each further listing +10. Being absent from every
+list never lowers the score. `GET /api/health` shows which providers are enabled (never the keys).

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from .email_analysis import parse_email
 from .rules import Evidence, analyze_message, analyze_upi, analyze_url
+from . import intel
 from .config import MALICIOUS_AT, SCORING_VERSION, SUSPICIOUS_AT
 from .ml import model_version, url_phish_probability
 from .live import domain_age, expand_url
@@ -122,6 +123,24 @@ def live_checks(ev: list[Evidence], info: dict, trusted: bool, depth: int) -> No
         ev.append(Evidence("Domain not registered", f"No registration record exists for {reg}. The site may have been taken down, or the link is fake.", 10, "age"))
 
 
+def intel_checks(ev: list[Evidence], info: dict) -> None:
+    """Blocklists are high-precision: one listing alone makes a URL Malicious. Absence proves nothing (no bonus)."""
+    results = intel.check(info["url"], info["host"])
+    if not results:
+        return
+    info["threat_intel"] = [r.to_dict() for r in results]
+    listed = [r for r in results if r.status == "listed"]
+    susp = [r for r in results if r.status == "suspicious"]
+    if listed:
+        ev.append(Evidence("On a threat blocklist",
+                           " ".join(f"{r.provider}: {r.detail}" for r in listed),
+                           min(90, 70 + 10 * (len(listed) - 1)), "intel"))
+    elif susp:
+        ev.append(Evidence("Reported to threat intelligence",
+                           " ".join(f"{r.provider}: {r.detail}" for r in susp),
+                           min(30, 20 * len(susp)), "intel"))
+
+
 def score_url(url: str, live: bool = False, _depth: int = 0) -> dict:
     """Score = sum of the evidence weights (clamped 0-100), so every point is explained."""
     url = url.strip()
@@ -131,6 +150,8 @@ def score_url(url: str, live: bool = False, _depth: int = 0) -> dict:
     trusted = any(e.category == "trust" for e in ev)
     if live:
         live_checks(ev, info, trusted, _depth)
+        if not trusted and info.get("host"):
+            intel_checks(ev, info)
     prob = url_phish_probability(info.get("url", url))
     ml = None
     if prob is not None:

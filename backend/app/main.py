@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from . import intel
 from .auth import client_hash, optional_user
 from .config import CORS_ORIGIN_REGEX, CORS_ORIGINS, MAX_UPLOAD_BYTES, SCORING_VERSION, VERDICTS
 from .db import User, get_db, init_db
@@ -60,7 +61,7 @@ class ScanContext:
 def health():
     return {"status": "ok", "ml_model_loaded": _model() is not None,
             "versions": {"api": app.version, "scoring": SCORING_VERSION, "model": model_version()},
-            "verdicts": list(VERDICTS)}
+            "verdicts": list(VERDICTS), "threat_intel": intel.status()}
 
 
 @app.get("/api/model")
