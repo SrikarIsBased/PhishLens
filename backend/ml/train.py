@@ -38,10 +38,19 @@ ZIP_URL = "https://archive.ics.uci.edu/static/public/967/phiusiil+phishing+url+d
 
 
 def clean_url(u: str) -> str:
+    """Model input = the hostname only (no scheme, no www., no path).
+
+    In PhiUSIIL almost every legitimate URL is a bare homepage while phishing URLs
+    often have paths, so a full-URL model learns "has a path = phishing" and flags
+    github.com/login. Scoring the hostname avoids that shortcut; paths are judged
+    by the rule engine instead.
+    """
     u = str(u).strip().lower()
-    u = re.sub(r"^[a-z]+://", "", u)
+    u = re.sub(r"^[a-z][a-z0-9+.\-]*://", "", u)
+    u = re.split(r"[/?#]", u, maxsplit=1)[0]
+    u = u.rsplit("@", 1)[-1].split(":")[0]
     u = re.sub(r"^www\d?\.", "", u)
-    return u.rstrip("/")
+    return u.strip(".")
 
 
 def load() -> pd.DataFrame:
@@ -61,6 +70,8 @@ def load() -> pd.DataFrame:
     # make 1 = phishing for our API
     df["y"] = (df["label"] == 0).astype(int)
     df["x"] = df["URL"].map(clean_url)
+    # many URLs share a host; keep one row per host so test hosts are never seen in training
+    df = df.drop_duplicates("x")
     return df
 
 
@@ -71,8 +82,8 @@ def main() -> None:
     X_tr, X_te, y_tr, y_te = train_test_split(df.x, df.y, test_size=0.2, random_state=42, stratify=df.y)
 
     model = Pipeline([
-        ("tfidf", TfidfVectorizer(analyzer="char", ngram_range=(3, 5), min_df=3,
-                                  max_features=300_000, sublinear_tf=True, dtype="float32")),
+        ("tfidf", TfidfVectorizer(analyzer="char", ngram_range=(2, 5), min_df=2,
+                                  max_features=300_000, sublinear_tf=True)),
         ("clf", LogisticRegression(C=4.0, max_iter=2000, class_weight="balanced")),
     ])
     model.fit(X_tr, y_tr)
@@ -90,7 +101,7 @@ def main() -> None:
         "f1": round(f1_score(y_te, pred), 4),
         "roc_auc": round(roc_auc_score(y_te, proba), 4),
         "confusion_matrix": {"tn": int(tn), "fp": int(fp), "fn": int(fn), "tp": int(tp)},
-        "model": "char 3-5gram TF-IDF + LogisticRegression",
+        "model": "char 2-5gram TF-IDF on the hostname + LogisticRegression",
         "train_seconds": round(time.time() - t0, 1),
     }
     print(json.dumps(metrics, indent=2))
