@@ -110,6 +110,34 @@ export default function ResultView({ result, onReset, lang = 'en', setLang }) {
         </div>
       )}
 
+      {(details.redirect_chain?.length > 1 || details.domain_age) && (
+        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          {details.domain_age && (
+            <div className="rounded-xl bg-slate-100 p-4 text-sm dark:bg-slate-800/60">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Domain age (live RDAP lookup)</div>
+              <div className="mt-1 font-medium">
+                {details.domain_age.status === 'ok' && `Registered ${details.domain_age.created} (${details.domain_age.age_days.toLocaleString()} days ago)`}
+                {details.domain_age.status === 'not_found' && 'No registration record found'}
+                {details.domain_age.status === 'unavailable' && 'Not available for this domain ending'}
+                {details.domain_age.status === 'ok_no_date' && 'Registered (date not published)'}
+              </div>
+            </div>
+          )}
+          {details.redirect_chain?.length > 1 && (
+            <div className="rounded-xl bg-slate-100 p-4 text-sm sm:col-span-2 dark:bg-slate-800/60">
+              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Where the short link really goes</div>
+              <ol className="mt-2 space-y-1">
+                {details.redirect_chain.map((u, i) => (
+                  <li key={i} className="flex gap-2 break-all font-mono text-xs">
+                    <span className="text-slate-400">{i === 0 ? '●' : '↳'}</span>{u}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+        </div>
+      )}
+
       {result.kind === 'message' && (
         <div className="mt-6">
           <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">{t('Message, with suspicious parts highlighted')}</h3>

@@ -4,6 +4,7 @@ export const URL_EXAMPLES = [
   { label: 'Look-alike Paytm', value: 'https://paytrn-rewards.xyz/claim?user=9876543210' },
   { label: 'IP address login', value: 'http://185.220.101.45/hdfcbank/netbanking/login' },
   { label: 'Shortened link', value: 'https://bit.ly/3xKycUpd8' },
+  { label: 'Short link (live expand)', value: 'https://bit.ly/python' },
   { label: 'Fake APK', value: 'https://icici-secure-app.top/download/iMobile.apk' },
   { label: 'Real SBI', value: 'https://onlinesbi.sbi/' },
   { label: 'Real Amazon', value: 'https://www.amazon.in/gp/your-account/order-history' },
