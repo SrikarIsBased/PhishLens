@@ -76,10 +76,14 @@ def live_checks(ev: list[Evidence], info: dict, trusted: bool, depth: int) -> No
         return
     # 1. Short links: follow redirects (HEAD only) and score where they really go
     if (host in SHORTENERS or reg in SHORTENERS) and depth == 0:
-        chain = expand_url(info["url"])
+        res = expand_url(info["url"])
+        chain = res.chain
         info["redirect_chain"] = chain
         final_host = (urlparse(chain[-1]).hostname or "").lower() if len(chain) > 1 else host
-        if len(chain) > 1 and final_host == host and "spam" in chain[-1].lower():
+        internal = bool(res.stopped) and "private or internal" in res.stopped.lower()
+        if internal and len(chain) > 1:
+            ev.append(Evidence("Short link points to an internal address", "The redirect leads to a private or internal network address. PhishLens refused to follow it; legitimate public links never do this.", 40, "link"))
+        elif len(chain) > 1 and final_host == host and "spam" in chain[-1].lower():
             ev.append(Evidence("Shortener has blocked this link", f"{host} itself redirects to a spam/abuse warning page: the link was reported as malicious.", 40, "link"))
         elif len(chain) > 1 and final_host != host:
             final = score_url(chain[-1], live=True, _depth=1)
