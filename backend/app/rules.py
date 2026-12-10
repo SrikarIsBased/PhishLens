@@ -254,7 +254,7 @@ def analyze_url(raw_url: str) -> tuple[list[Evidence], dict]:
 
     reg = info["registered_domain"]
     if reg in SHORTENERS or host in SHORTENERS:
-        ev.append(Evidence("URL shortener", f"{host} hides the final destination. Scammers use shorteners to mask malicious sites.", 20))
+        ev.append(Evidence("URL shortener", f"{host} hides the final destination. Until we know where it leads, treat it as suspicious.", 30))
 
     tld = host.rsplit(".", 1)[-1]
     if tld in SUSPICIOUS_TLDS:

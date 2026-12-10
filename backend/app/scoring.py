@@ -120,7 +120,9 @@ def score_url(url: str, live: bool = False, _depth: int = 0) -> dict:
     ml = None
     if prob is not None:
         ml = {"phishing_probability": round(prob, 3)}
-        if trusted:
+        if info.get("host") in SHORTENERS or info.get("registered_domain") in SHORTENERS:
+            ml = None  # the hostname is the shortener, which says nothing about the destination
+        elif trusted:
             ev.append(Evidence("ML model not used", f"The classifier rated the name {prob:.0%} phishing-like, but the domain is verified/well-established, so that is ignored.", 0, "ml"))
         elif prob >= 0.5:
             ev.append(Evidence("ML model flags this URL", f"Our hostname classifier (trained on 219k labelled sites) rates it {prob:.0%} phishing-like.", ml_weight(prob), "ml"))
