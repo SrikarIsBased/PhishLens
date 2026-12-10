@@ -3,20 +3,23 @@ from __future__ import annotations
 
 import json
 import sys
-from functools import lru_cache
 from pathlib import Path
 
 ML_DIR = Path(__file__).resolve().parent.parent / "ml"
 sys.path.insert(0, str(ML_DIR))
 
+_cache: dict = {}
 
-@lru_cache(maxsize=1)
+
 def _model():
-    path = ML_DIR / "url_model.joblib"
-    if not path.exists():
-        return None
-    import joblib
-    return joblib.load(path)
+    """Load once; if the model isn't trained yet, keep checking on later calls."""
+    if "model" not in _cache:
+        path = ML_DIR / "url_model.joblib"
+        if not path.exists():
+            return None
+        import joblib
+        _cache["model"] = joblib.load(path)
+    return _cache["model"]
 
 
 def model_metrics() -> dict | None:
