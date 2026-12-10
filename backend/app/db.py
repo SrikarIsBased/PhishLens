@@ -12,8 +12,8 @@ import os
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import (JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, create_engine,
-                        event, select)
+from sqlalchemy import (JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text, create_engine,
+                        event, inspect, select, text)
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 from .config import DATABASE_URL
@@ -66,6 +66,7 @@ class Scan(Base):
     scoring_version: Mapped[str] = mapped_column(String(16))
     model_version: Mapped[str | None] = mapped_column(String(32), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    ml_prob: Mapped[float | None] = mapped_column(Float, nullable=True)   # for model drift monitoring
     # only for opted-in users:
     input_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
@@ -90,8 +91,20 @@ engine = _make_engine(DATABASE_URL)
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 
 
+# Additive columns introduced after the first release: (table, column, SQL type).
+# create_all() never alters existing tables, so these are added in place. Only nullable
+# additions belong here; anything else needs a real migration.
+_ADDED_COLUMNS = [("scans", "ml_prob", "FLOAT")]
+
+
 def init_db(eng=None) -> None:
-    Base.metadata.create_all(eng or engine)
+    eng = eng or engine
+    Base.metadata.create_all(eng)
+    insp = inspect(eng)
+    with eng.begin() as conn:
+        for table, col, sqltype in _ADDED_COLUMNS:
+            if col not in {c["name"] for c in insp.get_columns(table)}:
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {sqltype}"))
 
 
 def get_db():

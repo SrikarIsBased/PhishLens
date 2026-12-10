@@ -1,0 +1,37 @@
+[
+  {
+    "version": "url-hostname-v1",
+    "trained_at": "2026-12-10",
+    "model": "average of LR(n-grams) and HGB(lexical)",
+    "calibration": null,
+    "test_roc_auc": 0.9259,
+    "test_f1": 0.8331,
+    "test_fpr": 0.0424,
+    "test_fnr": 0.2375,
+    "test_brier": null,
+    "dataset_sha256": null,
+    "archived_metrics": "ml/metrics_v1.json",
+    "end_to_end": {
+      "legit_flagged_suspicious_or_worse": 0.082,
+      "phish_flagged_suspicious_or_worse": 0.88,
+      "phish_malicious": 0.663
+    }
+  },
+  {
+    "version": "url-hostname-v2",
+    "trained_at": "2026-12-10T07:52:39+00:00",
+    "model": "stacked: HGB on lexical features + out-of-fold n-gram LR",
+    "calibration": "sigmoid",
+    "test_roc_auc": 0.9243,
+    "test_f1": 0.8315,
+    "test_fpr": 0.0311,
+    "test_fnr": 0.253,
+    "test_brier": 0.0891,
+    "dataset_sha256": "a236549cd369cd80bd478ff8e1779cbf44c58d5c3f79f7a51a1adbed7d06d1c6",
+    "end_to_end": {
+      "legit_flagged_suspicious_or_worse": 0.096,
+      "phish_flagged_suspicious_or_worse": 0.89,
+      "phish_malicious": 0.72
+    }
+  }
+]

@@ -1,144 +1,394 @@
 {
+  "version": "url-hostname-v2",
+  "trained_at": "2026-12-10T07:52:39+00:00",
   "dataset": "PhiUSIIL Phishing URL Dataset (UCI #967, CC BY 4.0)",
+  "dataset_sha256": "a236549cd369cd80bd478ff8e1779cbf44c58d5c3f79f7a51a1adbed7d06d1c6",
   "input": "hostname only, one row per hostname",
   "n_total": 219094,
   "n_train": 153365,
   "n_validation": 21910,
   "n_test": 43819,
-  "test_split": "70/10/20 stratified train/validation/test, random_state=42; model chosen on validation",
-  "model": "average of LR(n-grams) and HGB(lexical)",
-  "accuracy": 0.8825,
-  "precision": 0.9183,
-  "recall": 0.7625,
-  "f1": 0.8331,
-  "roc_auc": 0.9259,
+  "phishing_share": 0.3848,
+  "test_split": "70/10/20 stratified train/validation/test, random_state=42; selection, calibration and thresholds on validation",
+  "model": "stacked: HGB on lexical features + out-of-fold n-gram LR",
+  "calibration": {
+    "method": "sigmoid",
+    "cv_brier_on_validation": {
+      "sigmoid": 0.09036,
+      "isotonic": 0.09047
+    }
+  },
+  "threshold": 0.5,
+  "accuracy": 0.8835,
+  "precision": 0.9375,
+  "recall": 0.747,
+  "f1": 0.8315,
+  "fpr": 0.0311,
+  "fnr": 0.253,
+  "roc_auc": 0.9243,
+  "brier": 0.0891,
+  "ece": 0.0035,
   "confusion_matrix": {
-    "tn": 25819,
-    "fp": 1144,
-    "fn": 4004,
-    "tp": 12852
+    "tn": 26120,
+    "fp": 839,
+    "fn": 4266,
+    "tp": 12594
+  },
+  "test_uncalibrated": {
+    "threshold": 0.5,
+    "accuracy": 0.879,
+    "precision": 0.8948,
+    "recall": 0.7769,
+    "f1": 0.8317,
+    "fpr": 0.0571,
+    "fnr": 0.2231,
+    "roc_auc": 0.9243,
+    "brier": 0.0931,
+    "ece": 0.0468,
+    "confusion_matrix": {
+      "tn": 25419,
+      "fp": 1540,
+      "fn": 3761,
+      "tp": 13099
+    }
+  },
+  "operating_points": {
+    "default_0.5": {
+      "threshold": 0.5,
+      "accuracy": 0.8835,
+      "precision": 0.9375,
+      "recall": 0.747,
+      "f1": 0.8315,
+      "fpr": 0.0311,
+      "fnr": 0.253,
+      "roc_auc": 0.9243,
+      "brier": 0.0891,
+      "ece": 0.0035,
+      "confusion_matrix": {
+        "tn": 26120,
+        "fp": 839,
+        "fn": 4266,
+        "tp": 12594
+      }
+    },
+    "fpr_5pct": {
+      "threshold": 0.4083,
+      "accuracy": 0.8808,
+      "precision": 0.908,
+      "recall": 0.768,
+      "f1": 0.8322,
+      "fpr": 0.0487,
+      "fnr": 0.232,
+      "roc_auc": 0.9243,
+      "brier": 0.0891,
+      "ece": 0.0035,
+      "confusion_matrix": {
+        "tn": 25647,
+        "fp": 1312,
+        "fn": 3911,
+        "tp": 12949
+      }
+    },
+    "fpr_1pct": {
+      "threshold": 0.707,
+      "accuracy": 0.8802,
+      "precision": 0.9764,
+      "recall": 0.7057,
+      "f1": 0.8193,
+      "fpr": 0.0106,
+      "fnr": 0.2943,
+      "roc_auc": 0.9243,
+      "brier": 0.0891,
+      "ece": 0.0035,
+      "confusion_matrix": {
+        "tn": 26672,
+        "fp": 287,
+        "fn": 4962,
+        "tp": 11898
+      }
+    }
+  },
+  "reliability_test": [
+    {
+      "bin": "0.0-0.1",
+      "n": 12515,
+      "mean_predicted": 0.0521,
+      "observed_phishing_rate": 0.0523
+    },
+    {
+      "bin": "0.1-0.2",
+      "n": 10444,
+      "mean_predicted": 0.1461,
+      "observed_phishing_rate": 0.1453
+    },
+    {
+      "bin": "0.2-0.3",
+      "n": 4818,
+      "mean_predicted": 0.2399,
+      "observed_phishing_rate": 0.2347
+    },
+    {
+      "bin": "0.3-0.4",
+      "n": 1673,
+      "mean_predicted": 0.3425,
+      "observed_phishing_rate": 0.3401
+    },
+    {
+      "bin": "0.4-0.5",
+      "n": 936,
+      "mean_predicted": 0.445,
+      "observed_phishing_rate": 0.422
+    },
+    {
+      "bin": "0.5-0.6",
+      "n": 644,
+      "mean_predicted": 0.5463,
+      "observed_phishing_rate": 0.528
+    },
+    {
+      "bin": "0.6-0.7",
+      "n": 559,
+      "mean_predicted": 0.6511,
+      "observed_phishing_rate": 0.5868
+    },
+    {
+      "bin": "0.7-0.8",
+      "n": 570,
+      "mean_predicted": 0.7489,
+      "observed_phishing_rate": 0.7368
+    },
+    {
+      "bin": "0.8-0.9",
+      "n": 630,
+      "mean_predicted": 0.8534,
+      "observed_phishing_rate": 0.8381
+    },
+    {
+      "bin": "0.9-1.0",
+      "n": 11030,
+      "mean_predicted": 0.9929,
+      "observed_phishing_rate": 0.9953
+    }
+  ],
+  "external": {
+    "popular_sites": {
+      "source": "Tranco top-20k registered domains not present in PhiUSIIL (all assumed legitimate)",
+      "n": 17212,
+      "fpr_at_0.5": 0.2088,
+      "fpr_at_operating_0.41": 0.2606,
+      "note": "Some popular domains are user-content or link hosts; the app also whitelists the top 20k."
+    },
+    "fresh_phishing": {
+      "source": "OpenPhish community feed snapshot 2026-12-10 (hostnames not in PhiUSIIL)",
+      "n": 287,
+      "detection_rate_at_0.5": 0.9477,
+      "detection_rate_at_operating_0.41": 0.9652,
+      "note": "Small, dated sample; many entries are compromised legitimate sites, which a hostname-only model cannot detect. Threat-intel lookups cover those."
+    }
   },
   "comparison": [
     {
       "model": "char n-gram TF-IDF + LogisticRegression",
       "validation": {
-        "accuracy": 0.8691,
-        "precision": 0.8627,
-        "recall": 0.7844,
-        "f1": 0.8217,
-        "roc_auc": 0.9187,
+        "threshold": 0.5,
+        "accuracy": 0.8654,
+        "precision": 0.8535,
+        "recall": 0.7848,
+        "f1": 0.8177,
+        "fpr": 0.0843,
+        "fnr": 0.2152,
+        "roc_auc": 0.9183,
+        "brier": 0.1001,
+        "ece": 0.0446,
         "confusion_matrix": {
-          "tn": 12430,
-          "fp": 1052,
-          "fn": 1817,
-          "tp": 6611
+          "tn": 12344,
+          "fp": 1136,
+          "fn": 1814,
+          "tp": 6616
         }
       },
+      "fit_seconds": 32.3,
       "test": {
-        "accuracy": 0.8699,
-        "precision": 0.8609,
-        "recall": 0.7892,
-        "f1": 0.8235,
-        "roc_auc": 0.9217,
+        "threshold": 0.5,
+        "accuracy": 0.8666,
+        "precision": 0.8505,
+        "recall": 0.7926,
+        "f1": 0.8205,
+        "fpr": 0.0872,
+        "fnr": 0.2074,
+        "roc_auc": 0.919,
+        "brier": 0.0992,
+        "ece": 0.0481,
         "confusion_matrix": {
-          "tn": 24814,
-          "fp": 2149,
-          "fn": 3553,
-          "tp": 13303
+          "tn": 24609,
+          "fp": 2350,
+          "fn": 3496,
+          "tp": 13364
         }
-      },
-      "fit_seconds": 57.5
+      }
     },
     {
       "model": "15 lexical features + HistGradientBoosting",
       "validation": {
-        "accuracy": 0.8658,
-        "precision": 0.9092,
-        "recall": 0.7234,
-        "f1": 0.8057,
-        "roc_auc": 0.8982,
+        "threshold": 0.5,
+        "accuracy": 0.8628,
+        "precision": 0.9062,
+        "recall": 0.7177,
+        "f1": 0.801,
+        "fpr": 0.0464,
+        "fnr": 0.2823,
+        "roc_auc": 0.8976,
+        "brier": 0.1065,
+        "ece": 0.0509,
         "confusion_matrix": {
-          "tn": 12873,
-          "fp": 609,
-          "fn": 2331,
-          "tp": 6097
+          "tn": 12854,
+          "fp": 626,
+          "fn": 2380,
+          "tp": 6050
         }
       },
+      "fit_seconds": 30.2,
       "test": {
-        "accuracy": 0.867,
-        "precision": 0.911,
-        "recall": 0.7251,
-        "f1": 0.8075,
-        "roc_auc": 0.9015,
+        "threshold": 0.5,
+        "accuracy": 0.8644,
+        "precision": 0.905,
+        "recall": 0.7236,
+        "f1": 0.8042,
+        "fpr": 0.0475,
+        "fnr": 0.2764,
+        "roc_auc": 0.8998,
+        "brier": 0.1055,
+        "ece": 0.0522,
         "confusion_matrix": {
-          "tn": 25769,
-          "fp": 1194,
-          "fn": 4633,
-          "tp": 12223
+          "tn": 25679,
+          "fp": 1280,
+          "fn": 4660,
+          "tp": 12200
         }
-      },
-      "fit_seconds": 24.8
-    },
-    {
-      "model": "char n-grams + lexical features + LogisticRegression",
-      "validation": {
-        "accuracy": 0.8745,
-        "precision": 0.8802,
-        "recall": 0.78,
-        "f1": 0.8271,
-        "roc_auc": 0.9211,
-        "confusion_matrix": {
-          "tn": 12587,
-          "fp": 895,
-          "fn": 1854,
-          "tp": 6574
-        }
-      },
-      "test": {
-        "accuracy": 0.8777,
-        "precision": 0.8834,
-        "recall": 0.7858,
-        "f1": 0.8317,
-        "roc_auc": 0.9239,
-        "confusion_matrix": {
-          "tn": 25215,
-          "fp": 1748,
-          "fn": 3611,
-          "tp": 13245
-        }
-      },
-      "fit_seconds": 156.7
+      }
     },
     {
       "model": "average of LR(n-grams) and HGB(lexical)",
       "validation": {
-        "accuracy": 0.8795,
-        "precision": 0.9154,
-        "recall": 0.7566,
-        "f1": 0.8285,
-        "roc_auc": 0.9232,
+        "threshold": 0.5,
+        "accuracy": 0.8788,
+        "precision": 0.9109,
+        "recall": 0.7593,
+        "f1": 0.8282,
+        "fpr": 0.0464,
+        "fnr": 0.2407,
+        "roc_auc": 0.9214,
+        "brier": 0.0958,
+        "ece": 0.0519,
         "confusion_matrix": {
-          "tn": 12893,
-          "fp": 589,
-          "fn": 2051,
-          "tp": 6377
+          "tn": 12854,
+          "fp": 626,
+          "fn": 2029,
+          "tp": 6401
         }
       },
+      "fit_seconds": 0.0,
       "test": {
-        "accuracy": 0.8825,
-        "precision": 0.9183,
-        "recall": 0.7625,
-        "f1": 0.8331,
-        "roc_auc": 0.9259,
+        "threshold": 0.5,
+        "accuracy": 0.88,
+        "precision": 0.909,
+        "recall": 0.7648,
+        "f1": 0.8307,
+        "fpr": 0.0479,
+        "fnr": 0.2352,
+        "roc_auc": 0.9231,
+        "brier": 0.0948,
+        "ece": 0.0533,
         "confusion_matrix": {
-          "tn": 25819,
-          "fp": 1144,
-          "fn": 4004,
-          "tp": 12852
+          "tn": 25668,
+          "fp": 1291,
+          "fn": 3966,
+          "tp": 12894
+        }
+      }
+    },
+    {
+      "model": "stacked: HGB on lexical features + out-of-fold n-gram LR",
+      "validation": {
+        "threshold": 0.5,
+        "accuracy": 0.8765,
+        "precision": 0.8931,
+        "recall": 0.7714,
+        "f1": 0.8278,
+        "fpr": 0.0577,
+        "fnr": 0.2286,
+        "roc_auc": 0.923,
+        "brier": 0.094,
+        "ece": 0.0449,
+        "confusion_matrix": {
+          "tn": 12702,
+          "fp": 778,
+          "fn": 1927,
+          "tp": 6503
         }
       },
-      "fit_seconds": 13.7
+      "fit_seconds": 114.7,
+      "test": {
+        "threshold": 0.5,
+        "accuracy": 0.879,
+        "precision": 0.8948,
+        "recall": 0.7769,
+        "f1": 0.8317,
+        "fpr": 0.0571,
+        "fnr": 0.2231,
+        "roc_auc": 0.9243,
+        "brier": 0.0931,
+        "ece": 0.0468,
+        "confusion_matrix": {
+          "tn": 25419,
+          "fp": 1540,
+          "fn": 3761,
+          "tp": 13099
+        }
+      }
     }
   ],
-  "train_seconds": 253.7
+  "drift_baseline": {
+    "bins": 10,
+    "test_probability_histogram": [
+      12515,
+      10444,
+      4818,
+      1673,
+      936,
+      644,
+      559,
+      570,
+      630,
+      11030
+    ]
+  },
+  "environment": {
+    "python": "3.15.2",
+    "scikit_learn": "1.10.0"
+  },
+  "caveats": [
+    "Probabilities are calibrated to PhiUSIIL's ~43% phishing share, far above real-world rates.",
+    "Hostname-only: compromised legitimate sites and phishing on shared hosts cannot be detected by this model.",
+    "PhiUSIIL was collected in 2023-2024; scam domains change quickly, so performance on new campaigns will drift."
+  ],
+  "train_seconds": 235.0,
+  "end_to_end": {
+    "what": "Full PhishLens URL verdict (rules + ML, offline: no live lookups or threat intel), measured 2026-12-10",
+    "legit_proxy": "4,000 Tranco rank 20k-40k domains not in PhiUSIIL (Tranco contains some abusive domains, so this overstates false alarms)",
+    "phish_set": "300 URLs from the OpenPhish community feed snapshot 2026-12-10",
+    "results": {
+      "url-hostname-v1": {
+        "legit_flagged_suspicious_or_worse": 0.082,
+        "phish_flagged_suspicious_or_worse": 0.88,
+        "phish_malicious": 0.663
+      },
+      "url-hostname-v2": {
+        "legit_flagged_suspicious_or_worse": 0.096,
+        "phish_flagged_suspicious_or_worse": 0.89,
+        "phish_malicious": 0.72
+      }
+    },
+    "decision": "v2 shipped: lower in-dataset FPR (3.1% vs 4.2%), calibrated probabilities (ECE 0.004 vs 0.047), more phishing reaches Malicious; costs +1.4 pts flagged on the noisy legit proxy. Capping the ML weight at 25 was tested: no change in legit flags, fewer phishing caught, so not adopted."
+  }
 }

@@ -8,7 +8,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from . import intel
-from .auth import client_hash, optional_user
+from .auth import admin_user, client_hash, optional_user
+from .drift import drift_report
 from .config import CORS_ORIGIN_REGEX, CORS_ORIGINS, MAX_UPLOAD_BYTES, SCORING_VERSION, VERDICTS
 from .db import User, get_db, init_db
 from .ml import model_metrics, model_version, _model
@@ -67,6 +68,11 @@ def health():
 @app.get("/api/model")
 def model_info():
     return model_metrics() or {"loaded": False}
+
+
+@app.get("/api/admin/model/drift")
+def model_drift(days: int = 30, _admin: User = Depends(admin_user), db: Session = Depends(get_db)):
+    return drift_report(db, days=max(1, min(days, 365)))
 
 
 @app.post("/api/scan/url")

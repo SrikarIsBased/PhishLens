@@ -78,18 +78,35 @@ and every result carries `versions: {scoring, model}`.
    the hostname; paths are judged by the rules.
 2. **One row per hostname**, so the same site can't sit in both training and test data.
 
-Four models were trained on 70 %, compared on a 10 % validation split, and the winner was measured once on the
-held-out 20 % test split (43,819 sites):
+Version **url-hostname-v2** (`ml/model_registry.json` keeps every version). Four models were trained on 70 %,
+compared on a 10 % validation split; the calibration method and the operating thresholds were also chosen on
+validation. The test split (43,819 sites) was used once, for these numbers:
 
-| Model | Val AUC | Test AUC | Test F1 |
-|---|---|---|---|
-| char 2–5-gram TF-IDF + Logistic Regression | 0.919 | 0.922 | 0.824 |
-| 15 lexical features + HistGradientBoosting | 0.898 | 0.902 | 0.808 |
-| n-grams + lexical features + Logistic Regression | 0.921 | 0.924 | 0.832 |
-| **★ average of LR (n-grams) and HGB (lexical)** | **0.923** | **0.926** | **0.833** |
+| Model | Val AUC | Test AUC | Test F1 | Test FPR |
+|---|---|---|---|---|
+| char n-gram TF-IDF + LogisticRegression | 0.918 | 0.919 | 0.821 | 0.087 |
+| 15 lexical features + HistGradientBoosting | 0.898 | 0.900 | 0.804 | 0.048 |
+| average of LR(n-grams) and HGB(lexical) | 0.921 | 0.923 | 0.831 | 0.048 |
+| **★ stacked: HGB on lexical features + out-of-fold n-gram LR** | 0.923 | 0.924 | 0.832 | 0.057 |
 
-Selected model on test: accuracy 88.3 %, precision 91.8 %, recall 76.3 %. Real-world numbers will be lower than any
-benchmark, which is why the model is one signal among several. Full numbers: `backend/ml/metrics.json`, also shown in the app.
+Selected model, Platt-calibrated, on test at 0.5: precision 93.8%, recall 74.7%,
+**false-positive rate 3.1%, miss rate 25.3%**, Brier 0.0891, calibration error (ECE)
+0.0035 (uncalibrated: 0.0468). Stricter operating point: FPR 1.1%
+at recall 70.6%.
+
+**Outside the dataset**, where it matters:
+- On 17,212 Tranco top-20k domains not in PhiUSIIL the model alone flags **20.9%**
+  at 0.5. That is far worse than the in-dataset FPR: unfamiliar short or foreign names look "phishy" to a
+  name-only model (some flagged entries, like `google.cf`, really are abusive). The app never uses the model on the
+  top 20k, and the model alone can't make anything Malicious.
+- On 287 fresh OpenPhish hosts (snapshot 2026-12-10) it scores 94.8% ≥ 0.5.
+- **End to end** (rules + ML, no live lookups): v2 marks 89% of the OpenPhish URLs Suspicious or
+  Malicious (72% Malicious; v1: 66%), and flags 9.6% of
+  Tranco rank 20k–40k domains (v1: 8.2%). With live domain age and threat intel the numbers differ.
+
+Probabilities are calibrated to PhiUSIIL's 38% phishing share, much higher than real traffic.
+Live model scores are logged (no inputs) and compared with the test distribution (PSI) at `GET /api/admin/model/drift`.
+Retrain with `python ml/train.py` from `backend/`. Full numbers: `backend/ml/metrics.json`, also shown in the app.
 
 ## Setup
 

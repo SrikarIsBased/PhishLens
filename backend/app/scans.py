@@ -31,7 +31,8 @@ def record_scan(db: Session, result: dict, user: User | None, chash: str, input_
     scan = Scan(user_id=user.id if user else None, client_hash=None if user else chash,
                 kind=result["kind"], verdict=result["verdict"], risk_score=result["risk_score"],
                 scoring_version=v.get("scoring", "?"), model_version=v.get("model"),
-                input_text=input_text[:5000] if keep else None, result=None)
+                input_text=input_text[:5000] if keep else None, result=None,
+                ml_prob=(result.get("ml") or {}).get("phishing_probability"))
     db.add(scan)
     db.flush()
     result["scan_id"] = scan.id

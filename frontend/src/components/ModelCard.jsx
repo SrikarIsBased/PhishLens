@@ -30,22 +30,51 @@ export default function ModelCard() {
         <h3 className="text-xl font-bold">URL model, held-out test results</h3>
         {m && m.accuracy ? (
           <>
-            <div className="mt-4 grid grid-cols-3 gap-3">
-              {[['Accuracy', m.accuracy], ['Precision', m.precision], ['Recall', m.recall], ['F1', m.f1], ['ROC AUC', m.roc_auc]].map(([k, v]) => (
-                <div key={k} className="rounded-xl bg-slate-100 p-3 text-center dark:bg-slate-800/60">
-                  <div className="text-xl font-bold tabular-nums">{pct(v)}</div>
-                  <div className="text-xs text-slate-500">{k}</div>
-                </div>
-              ))}
+            <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4">
+              {[['ROC AUC', m.roc_auc], ['Precision', m.precision], ['Recall', m.recall], ['F1', m.f1],
+                ['False-positive rate', m.fpr], ['Miss rate (FNR)', m.fnr], ['Accuracy', m.accuracy]]
+                .filter(([, v]) => v !== undefined).map(([k, v]) => (
+                  <div key={k} className="rounded-xl bg-slate-100 p-3 text-center dark:bg-slate-800/60">
+                    <div className="text-xl font-bold tabular-nums">{pct(v)}</div>
+                    <div className="text-xs text-slate-500">{k}</div>
+                  </div>
+                ))}
               <div className="rounded-xl bg-slate-100 p-3 text-center dark:bg-slate-800/60">
                 <div className="text-xl font-bold tabular-nums">{m.n_test.toLocaleString()}</div>
-                <div className="text-xs text-slate-500">test URLs</div>
+                <div className="text-xs text-slate-500">test sites</div>
               </div>
             </div>
             <p className="mt-3 text-xs text-slate-500">
-              Selected model: <b>{m.model}</b>, scoring the {m.input || 'URL'}. Trained on {m.n_train.toLocaleString()} sites; {m.test_split}.
-              Dataset: {m.dataset}. False alarms: {m.confusion_matrix.fp.toLocaleString()}, missed phishing: {m.confusion_matrix.fn.toLocaleString()}.
-              Real-world accuracy will be lower than benchmark numbers, which is why the model is only one signal next to the rules, domain age and popularity checks.
+              <b>{m.version || 'v1'}</b>: {m.model}{m.calibration && <>, {m.calibration.method} calibration (Brier {m.brier}, ECE {m.ece})</>}, scoring the {m.input || 'URL'}.
+              Trained on {m.n_train.toLocaleString()} sites; {m.test_split}. Dataset: {m.dataset}.
+              At a 0.5 threshold: {m.confusion_matrix.fp.toLocaleString()} false alarms, {m.confusion_matrix.fn.toLocaleString()} missed phishing.
+            </p>
+            {m.operating_points && (
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="text-slate-500"><tr><th className="py-1 pr-2 font-medium">Operating point (picked on validation)</th><th className="px-2 font-medium">Threshold</th><th className="px-2 font-medium">Precision</th><th className="px-2 font-medium">Recall</th><th className="px-2 font-medium">FPR</th></tr></thead>
+                  <tbody>
+                    {Object.entries(m.operating_points).map(([k, o]) => (
+                      <tr key={k} className="border-t border-slate-200 dark:border-slate-800">
+                        <td className="py-1.5 pr-2">{{ 'default_0.5': 'Default', fpr_5pct: 'Max 5% false alarms', fpr_1pct: 'Max 1% false alarms' }[k] || k}</td>
+                        <td className="px-2 tabular-nums">{o.threshold.toFixed(2)}</td>
+                        <td className="px-2 tabular-nums">{pct(o.precision)}</td>
+                        <td className="px-2 tabular-nums">{pct(o.recall)}</td>
+                        <td className="px-2 tabular-nums">{pct(o.fpr)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {m.external && (
+              <ul className="mt-4 space-y-1 text-xs text-slate-600 dark:text-slate-400">
+                {m.external.popular_sites && <li>• Outside the dataset, on {m.external.popular_sites.n.toLocaleString()} popular sites (Tranco): <b>{pct(m.external.popular_sites['fpr_at_0.5'])}</b> wrongly flagged at 0.5.</li>}
+                {m.external.fresh_phishing?.n && <li>• On {m.external.fresh_phishing.n} fresh phishing hosts ({m.external.fresh_phishing.source.split('snapshot ')[1]?.split(' ')[0]}): <b>{pct(m.external.fresh_phishing['detection_rate_at_0.5'])}</b> caught by the name alone. Blocklists and rules cover the rest.</li>}
+              </ul>
+            )}
+            <p className="mt-3 text-xs text-slate-500">
+              Real-world accuracy will be lower than benchmark numbers, which is why the model is only one weighted signal next to the rules, threat intelligence, domain age and popularity checks.
             </p>
             {m.comparison && (
               <div className="mt-4 overflow-x-auto">
