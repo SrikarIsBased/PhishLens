@@ -1,8 +1,9 @@
-fastapi
-uvicorn
-python-multipart
-scikit-learn
-pandas
-joblib
-numpy
-opencv-python-headless
+fastapi>=0.115
+uvicorn>=0.30
+python-multipart>=0.0.9
+# the saved model file (ml/url_model.joblib) was built with this exact version
+scikit-learn==1.10.0
+pandas>=2.2
+joblib>=1.4
+numpy>=2.0
+opencv-python-headless>=4.10
