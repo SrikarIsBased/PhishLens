@@ -140,7 +140,7 @@ MESSAGE_PATTERNS: list[tuple[str, str, int, str]] = [
     (r"\b(join\s+(our|the|my)\s+(telegram|whatsapp)|telegram\s+(group|channel)|no\s+investment|contact\s+(our|the)\s+\w+\s+officer)\b",
      "Moves you to Telegram / WhatsApp / a private \"officer\"", 15,
      "Scammers move you off official channels to private groups or fake officers they control."),
-    (r"\b(dear\s+(customer|user|sir|madam|account\s*holder)|valued\s+customer)\b",
+    (r"\b(dear\s+(customer|consumer|user|sir|madam|account\s*holder|valued\s+\w+)|valued\s+customer)\b",
      "Generic greeting", 5,
      "Your real bank usually addresses you by name."),
     (r"\b(click|tap|visit|open)\b.{0,25}\b(link|below|here|url)\b",
