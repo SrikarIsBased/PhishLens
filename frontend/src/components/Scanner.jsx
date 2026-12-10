@@ -2,6 +2,8 @@ import { useRef, useState } from 'react'
 import { scanMessage, scanQr, scanUrl } from '../api'
 import { MESSAGE_EXAMPLES, QR_EXAMPLES, URL_EXAMPLES } from '../examples'
 import ResultView from './ResultView'
+import History from './History'
+import { addToHistory, clearHistory, loadHistory } from '../history'
 
 const TABS = [
   { id: 'url', label: '🔗 Link' },
@@ -20,14 +22,19 @@ export default function Scanner() {
   const [result, setResult] = useState(null)
   const [lang, setLang] = useState(() => localStorage.getItem('pl-lang') || 'en')
   const changeLang = (l) => { setLang(l); localStorage.setItem('pl-lang', l) }
+  const [history, setHistory] = useState(loadHistory)
   const fileInput = useRef(null)
+  const showResult = (r) => {
+    setResult(r)
+    setTimeout(() => document.getElementById('result')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+  }
 
   const run = async (fn) => {
     setLoading(true); setError(''); setResult(null)
     try {
       const r = await fn()
-      setResult(r)
-      setTimeout(() => document.getElementById('result')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+      showResult(r)
+      setHistory(addToHistory(r))
     } catch (e) {
       setError(e.message.includes('Failed to fetch') ? 'Cannot reach the PhishLens API. Is the backend running on port 8000?' : e.message)
     } finally { setLoading(false) }
@@ -104,6 +111,7 @@ export default function Scanner() {
       </div>
 
       {result && <div className="mt-6"><ResultView result={result} lang={lang} setLang={changeLang} onReset={() => setResult(null)} /></div>}
+      <History items={history} onOpen={(r) => { setTab(r.kind === 'upi' ? 'qr' : r.kind); showResult(r) }} onClear={() => setHistory(clearHistory())} />
     </section>
   )
 }

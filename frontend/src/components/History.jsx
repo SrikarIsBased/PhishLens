@@ -1,0 +1,39 @@
+const DOT = { 'High Risk': 'bg-red-500', Suspicious: 'bg-amber-500', 'Low Risk': 'bg-emerald-500', Inconclusive: 'bg-slate-400' }
+const ICON = { url: '🔗', message: '💬', qr: '📷', upi: '📷' }
+
+function ago(iso) {
+  const s = (Date.now() - new Date(iso).getTime()) / 1000
+  if (s < 60) return 'just now'
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`
+  return new Date(iso).toLocaleDateString()
+}
+
+export default function History({ items, onOpen, onClear }) {
+  if (!items.length) return null
+  const counts = items.reduce((a, h) => ({ ...a, [h.result.verdict]: (a[h.result.verdict] || 0) + 1 }), {})
+  return (
+    <div className="card mt-6 p-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <h3 className="font-semibold">Your recent scans</h3>
+        <span className="text-xs text-slate-500">
+          {Object.entries(counts).map(([v, n]) => `${n} ${v}`).join(' · ')} · stored only in this browser
+        </span>
+        <button onClick={onClear} className="ml-auto cursor-pointer text-xs text-slate-500 underline hover:text-red-500">Clear</button>
+      </div>
+      <ul className="mt-3 divide-y divide-slate-200 dark:divide-slate-800">
+        {items.map((h) => (
+          <li key={h.id}>
+            <button onClick={() => onOpen(h.result)} className="flex w-full cursor-pointer items-center gap-3 py-2 text-left text-sm hover:text-indigo-600 dark:hover:text-indigo-400">
+              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT[h.result.verdict] || DOT.Inconclusive}`} />
+              <span>{ICON[h.result.kind] || '🔎'}</span>
+              <span className="min-w-0 flex-1 truncate">{h.result.decoded || h.result.input || '(image)'}</span>
+              <span className="shrink-0 tabular-nums text-slate-500">{h.result.risk_score}</span>
+              <span className="w-20 shrink-0 text-right text-xs text-slate-400">{ago(h.at)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
