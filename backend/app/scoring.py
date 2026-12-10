@@ -3,6 +3,10 @@ from __future__ import annotations
 
 from .rules import Evidence, analyze_message, analyze_upi, analyze_url
 from .ml import url_phish_probability
+from .live import domain_age, expand_url
+from urllib.parse import urlparse
+
+from .rules import SHORTENERS
 
 
 def clamp(x: float) -> int:
@@ -66,13 +70,52 @@ def ml_weight(prob: float) -> int:
     return -round(10 * (0.5 - prob) / 0.5)
 
 
-def score_url(url: str) -> dict:
+def live_checks(ev: list[Evidence], info: dict, trusted: bool, depth: int) -> None:
+    host, reg = info.get("host", ""), info.get("registered_domain", "")
+    if not host or not reg or host.replace(".", "").isdigit():
+        return
+    # 1. Short links: follow redirects (HEAD only) and score where they really go
+    if (host in SHORTENERS or reg in SHORTENERS) and depth == 0:
+        chain = expand_url(info["url"])
+        info["redirect_chain"] = chain
+        final_host = (urlparse(chain[-1]).hostname or "").lower() if len(chain) > 1 else host
+        if len(chain) > 1 and final_host == host and "spam" in chain[-1].lower():
+            ev.append(Evidence("Shortener has blocked this link", f"{host} itself redirects to a spam/abuse warning page: the link was reported as malicious.", 40, "link"))
+        elif len(chain) > 1 and final_host != host:
+            final = score_url(chain[-1], live=True, _depth=1)
+            info["final_url"] = chain[-1]
+            info["final_result"] = {k: final[k] for k in ("verdict", "risk_score", "evidence")}
+            w = round(final["risk_score"] * 0.8) if final["risk_score"] >= 30 else -10
+            ev.append(Evidence("Short link expanded", f"It really leads to {chain[-1]} after {len(chain) - 1} redirect(s). That destination scored {final['risk_score']}/100 ({final['verdict']}).", w, "link"))
+        else:
+            ev.append(Evidence("Short link could not be expanded", "The real destination is hidden. Treat it with caution.", 5, "link"))
+        return
+    # 2. Domain registration age (RDAP)
+    if trusted:
+        return
+    age = domain_age(reg)
+    info["domain_age"] = age
+    if age["status"] == "ok":
+        d = age["age_days"]
+        if d < 30:
+            ev.append(Evidence("Newly registered domain", f"{reg} was registered only {d} day(s) ago ({age['created']}). Most phishing domains are used within weeks of registration.", 35, "age"))
+        elif d < 180:
+            ev.append(Evidence("Recently registered domain", f"{reg} was registered {d} days ago ({age['created']}).", 15, "age"))
+        elif d > 3 * 365:
+            ev.append(Evidence("Long-established domain", f"{reg} has existed since {age['created']} ({d // 365} years). Old domains are less likely to be throwaway phishing sites.", -15, "age"))
+    elif age["status"] == "not_found":
+        ev.append(Evidence("Domain not registered", f"No registration record exists for {reg}. The site may have been taken down, or the link is fake.", 10, "age"))
+
+
+def score_url(url: str, live: bool = False, _depth: int = 0) -> dict:
     """Score = sum of the evidence weights (clamped 0-100), so every point is explained."""
     url = url.strip()
     if url.lower().startswith("upi://"):
         return score_upi(url)
     ev, info = analyze_url(url)
     trusted = any(e.category == "trust" for e in ev)
+    if live:
+        live_checks(ev, info, trusted, _depth)
     prob = url_phish_probability(info.get("url", url))
     ml = None
     if prob is not None:
@@ -94,10 +137,10 @@ def score_upi(uri: str) -> dict:
     return _finish("upi", uri, ev, score, {"details": info, "ml": None})
 
 
-def score_message(text: str) -> dict:
+def score_message(text: str, live: bool = False) -> dict:
     ev, info = analyze_message(text)
     msg_score = sum(e.weight for e in ev)
-    url_results = [score_url(u) for u in info["urls"][:3]]
+    url_results = [score_url(u, live=live) for u in info["urls"][:3]]
     if url_results:
         worst_r = max(url_results, key=lambda r: r["risk_score"])
         if worst_r["risk_score"] >= 30:

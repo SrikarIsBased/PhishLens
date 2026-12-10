@@ -16,10 +16,12 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 
 class UrlIn(BaseModel):
     url: str = Field(..., min_length=1, max_length=2048)
+    live: bool = Field(True, description="Run live lookups (domain age, short-link expansion)")
 
 
 class MessageIn(BaseModel):
     text: str = Field(..., min_length=1, max_length=5000)
+    live: bool = True
 
 
 @app.get("/api/health")
@@ -34,12 +36,12 @@ def model_info():
 
 @app.post("/api/scan/url")
 def scan_url(body: UrlIn):
-    return score_url(body.url)
+    return score_url(body.url, live=body.live)
 
 
 @app.post("/api/scan/message")
 def scan_message(body: MessageIn):
-    return score_message(body.text)
+    return score_message(body.text, live=body.live)
 
 
 @app.post("/api/scan/qr")
@@ -59,9 +61,9 @@ async def scan_qr(file: UploadFile = File(...)):
     if low.startswith("upi://"):
         res = score_upi(payload)
     elif low.startswith(("http://", "https://", "www.")) or ("." in payload and " " not in payload):
-        res = score_url(payload)
+        res = score_url(payload, live=True)
     else:
-        res = score_message(payload)
+        res = score_message(payload, live=True)
     res["decoded"] = payload
     res["qr_kind"] = res["kind"]
     res["kind"] = "qr"
