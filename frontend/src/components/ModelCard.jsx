@@ -15,7 +15,8 @@ export default function ModelCard() {
           {[
             ['Extract', 'Pull out links, UPI IDs, phone numbers and amounts from the text or QR.'],
             ['Rules', 'Check 30+ scam patterns: OTP/PIN requests, urgency, fake KYC, look-alike bank domains, IP links, shorteners, APK downloads, pay-to-receive UPI.'],
-            ['ML model', 'Score each link with a character n-gram classifier trained on the public PhiUSIIL dataset.'],
+            ['ML model', 'Score each website name with an ensemble (character n-grams + 15 lexical features) trained on 219k sites from the public PhiUSIIL dataset.'],
+            ['Live checks', 'Look up when the domain was registered (RDAP), whether it is a top-20k site (Tranco), and where short links really lead.'],
             ['Explain', 'Combine both into a 0–100 risk score, a verdict, highlighted evidence and next steps.'],
           ].map(([t, d], i) => (
             <li key={t} className="flex gap-3">
@@ -42,10 +43,29 @@ export default function ModelCard() {
               </div>
             </div>
             <p className="mt-3 text-xs text-slate-500">
-              {m.model}. Trained on {m.n_train.toLocaleString()} URLs, evaluated on a {m.test_split}. Dataset: {m.dataset}.
-              False positives: {m.confusion_matrix.fp.toLocaleString()}, missed phishing: {m.confusion_matrix.fn.toLocaleString()}.
-              Real-world accuracy will be lower than these benchmark numbers, which is why rules and ML are combined.
+              Selected model: <b>{m.model}</b>, scoring the {m.input || 'URL'}. Trained on {m.n_train.toLocaleString()} sites; {m.test_split}.
+              Dataset: {m.dataset}. False alarms: {m.confusion_matrix.fp.toLocaleString()}, missed phishing: {m.confusion_matrix.fn.toLocaleString()}.
+              Real-world accuracy will be lower than benchmark numbers, which is why the model is only one signal next to the rules, domain age and popularity checks.
             </p>
+            {m.comparison && (
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="text-slate-500">
+                    <tr><th className="py-1 pr-2 font-medium">Model compared</th><th className="px-2 font-medium">Val AUC</th><th className="px-2 font-medium">Test AUC</th><th className="px-2 font-medium">Test F1</th></tr>
+                  </thead>
+                  <tbody>
+                    {m.comparison.map((c) => (
+                      <tr key={c.model} className={`border-t border-slate-200 dark:border-slate-800 ${c.model === m.model ? 'font-semibold text-indigo-600 dark:text-indigo-400' : ''}`}>
+                        <td className="py-1.5 pr-2">{c.model === m.model ? '★ ' : ''}{c.model}</td>
+                        <td className="px-2 tabular-nums">{c.validation.roc_auc.toFixed(3)}</td>
+                        <td className="px-2 tabular-nums">{c.test.roc_auc.toFixed(3)}</td>
+                        <td className="px-2 tabular-nums">{c.test.f1.toFixed(3)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </>
         ) : <p className="mt-4 text-sm text-slate-500">Model metrics appear here once the backend is running with a trained model.</p>}
       </div>

@@ -15,7 +15,7 @@ function useDarkMode() {
 }
 
 const FEATURES = [
-  { icon: '🧠', title: 'Hybrid detection', text: '30+ hand-written scam rules plus a machine-learning URL model trained on 235k real phishing and safe links.' },
+  { icon: '🧠', title: 'Hybrid detection', text: '30+ hand-written scam rules, a machine-learning model trained on 219k real phishing and safe sites, plus live domain-age and short-link checks.' },
   { icon: '🔍', title: 'Explains every verdict', text: 'See exactly which words, links or tricks raised the alarm, with the risky text highlighted.' },
   { icon: '🇮🇳', title: 'Built for Indian scams', text: 'UPI "pay to receive", fake KYC, electricity bill, digital arrest, task jobs and look-alike bank domains.' },
   { icon: '📷', title: 'QR & UPI check', text: 'Upload a QR screenshot to see who really gets paid, and how much, before you scan it in your UPI app.' },
