@@ -47,8 +47,12 @@ def clean_url(u: str) -> str:
 def load() -> pd.DataFrame:
     if not CSV.exists():
         DATA_DIR.mkdir(exist_ok=True)
-        print("Downloading PhiUSIIL dataset from UCI ...")
-        raw = urllib.request.urlopen(ZIP_URL, timeout=120).read()
+        local_zip = DATA_DIR / "phiusiil.zip"
+        if local_zip.exists():
+            raw = local_zip.read_bytes()
+        else:
+            print("Downloading PhiUSIIL dataset from UCI ...")
+            raw = urllib.request.urlopen(ZIP_URL, timeout=120).read()
         with zipfile.ZipFile(io.BytesIO(raw)) as z:
             name = next(n for n in z.namelist() if n.endswith(".csv"))
             CSV.write_bytes(z.read(name))
