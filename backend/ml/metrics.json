@@ -1,20 +1,144 @@
 {
   "dataset": "PhiUSIIL Phishing URL Dataset (UCI #967, CC BY 4.0)",
+  "input": "hostname only, one row per hostname",
   "n_total": 219094,
-  "n_train": 175275,
+  "n_train": 153365,
+  "n_validation": 21910,
   "n_test": 43819,
-  "test_split": "20% stratified hold-out, random_state=42",
-  "accuracy": 0.8701,
-  "precision": 0.8571,
-  "recall": 0.7947,
-  "f1": 0.8247,
-  "roc_auc": 0.923,
+  "test_split": "70/10/20 stratified train/validation/test, random_state=42; model chosen on validation",
+  "model": "average of LR(n-grams) and HGB(lexical)",
+  "accuracy": 0.8825,
+  "precision": 0.9183,
+  "recall": 0.7625,
+  "f1": 0.8331,
+  "roc_auc": 0.9259,
   "confusion_matrix": {
-    "tn": 24730,
-    "fp": 2233,
-    "fn": 3461,
-    "tp": 13395
+    "tn": 25819,
+    "fp": 1144,
+    "fn": 4004,
+    "tp": 12852
   },
-  "model": "char 2-5gram TF-IDF on the hostname + LogisticRegression",
-  "train_seconds": 15.3
+  "comparison": [
+    {
+      "model": "char n-gram TF-IDF + LogisticRegression",
+      "validation": {
+        "accuracy": 0.8691,
+        "precision": 0.8627,
+        "recall": 0.7844,
+        "f1": 0.8217,
+        "roc_auc": 0.9187,
+        "confusion_matrix": {
+          "tn": 12430,
+          "fp": 1052,
+          "fn": 1817,
+          "tp": 6611
+        }
+      },
+      "test": {
+        "accuracy": 0.8699,
+        "precision": 0.8609,
+        "recall": 0.7892,
+        "f1": 0.8235,
+        "roc_auc": 0.9217,
+        "confusion_matrix": {
+          "tn": 24814,
+          "fp": 2149,
+          "fn": 3553,
+          "tp": 13303
+        }
+      },
+      "fit_seconds": 57.5
+    },
+    {
+      "model": "15 lexical features + HistGradientBoosting",
+      "validation": {
+        "accuracy": 0.8658,
+        "precision": 0.9092,
+        "recall": 0.7234,
+        "f1": 0.8057,
+        "roc_auc": 0.8982,
+        "confusion_matrix": {
+          "tn": 12873,
+          "fp": 609,
+          "fn": 2331,
+          "tp": 6097
+        }
+      },
+      "test": {
+        "accuracy": 0.867,
+        "precision": 0.911,
+        "recall": 0.7251,
+        "f1": 0.8075,
+        "roc_auc": 0.9015,
+        "confusion_matrix": {
+          "tn": 25769,
+          "fp": 1194,
+          "fn": 4633,
+          "tp": 12223
+        }
+      },
+      "fit_seconds": 24.8
+    },
+    {
+      "model": "char n-grams + lexical features + LogisticRegression",
+      "validation": {
+        "accuracy": 0.8745,
+        "precision": 0.8802,
+        "recall": 0.78,
+        "f1": 0.8271,
+        "roc_auc": 0.9211,
+        "confusion_matrix": {
+          "tn": 12587,
+          "fp": 895,
+          "fn": 1854,
+          "tp": 6574
+        }
+      },
+      "test": {
+        "accuracy": 0.8777,
+        "precision": 0.8834,
+        "recall": 0.7858,
+        "f1": 0.8317,
+        "roc_auc": 0.9239,
+        "confusion_matrix": {
+          "tn": 25215,
+          "fp": 1748,
+          "fn": 3611,
+          "tp": 13245
+        }
+      },
+      "fit_seconds": 156.7
+    },
+    {
+      "model": "average of LR(n-grams) and HGB(lexical)",
+      "validation": {
+        "accuracy": 0.8795,
+        "precision": 0.9154,
+        "recall": 0.7566,
+        "f1": 0.8285,
+        "roc_auc": 0.9232,
+        "confusion_matrix": {
+          "tn": 12893,
+          "fp": 589,
+          "fn": 2051,
+          "tp": 6377
+        }
+      },
+      "test": {
+        "accuracy": 0.8825,
+        "precision": 0.9183,
+        "recall": 0.7625,
+        "f1": 0.8331,
+        "roc_auc": 0.9259,
+        "confusion_matrix": {
+          "tn": 25819,
+          "fp": 1144,
+          "fn": 4004,
+          "tp": 12852
+        }
+      },
+      "fit_seconds": 13.7
+    }
+  ],
+  "train_seconds": 253.7
 }
