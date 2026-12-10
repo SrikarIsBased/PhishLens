@@ -14,7 +14,7 @@
       <style>
         .wrap{position:fixed;inset:0 0 auto 0;z-index:2147483647;font:15px/1.45 system-ui,Segoe UI,sans-serif;
           background:${high ? '#b91c1c' : '#b45309'};color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.35);padding:16px 20px}
-        .row{display:flex;gap:16px;align-items:flex-start;max-width:1100px;margin:0 auto}
+        .row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;max-width:1100px;margin:0 auto} .row>div:nth-child(2){flex:1 1 320px}
         .score{font-size:34px;font-weight:800;line-height:1}
         h2{margin:0 0 4px;font-size:18px} ul{margin:6px 0 0;padding-left:18px} li{margin:2px 0}
         .btns{display:flex;gap:8px;margin-left:auto;flex-shrink:0}
