@@ -17,7 +17,7 @@ from email.parser import BytesParser
 from email.utils import getaddresses, parseaddr
 from html.parser import HTMLParser
 
-from .rules import BRANDS, Evidence, owns, registered_domain, top_domains
+from .rules import BRANDS, Evidence, ev_, owns, registered_domain, top_domains
 
 FREE_MAIL = {"gmail.com", "googlemail.com", "yahoo.com", "yahoo.co.in", "outlook.com", "hotmail.com",
              "live.com", "rediffmail.com", "aol.com", "proton.me", "protonmail.com", "icloud.com",
@@ -116,15 +116,15 @@ def _attachment_evidence(atts: list[dict]) -> list[Evidence]:
         exts = [e for e in name.split(".")[1:] if e]
         ext = exts[-1] if exts else ""
         if ext in DANGEROUS_EXT:
-            ev.append(Evidence("Dangerous attachment", f"'{a['filename']}' is a program or script (.{ext}). Opening it can install malware. Never open it.", 50, "attachment"))
+            ev.append(ev_("Dangerous attachment", 50, "attachment", filename=a["filename"], ext=ext))
         elif len(exts) >= 2 and exts[-2] in {"pdf", "doc", "docx", "xls", "xlsx", "jpg", "png", "txt"}:
-            ev.append(Evidence("Double file extension", f"'{a['filename']}' pretends to be a .{exts[-2]} file but is really .{ext}.", 40, "attachment"))
+            ev.append(ev_("Double file extension", 40, "attachment", filename=a["filename"], fake_ext=exts[-2], ext=ext))
         elif ext in MACRO_EXT:
-            ev.append(Evidence("Macro-enabled Office file", f"'{a['filename']}' can run macros, a common way to deliver malware.", 30, "attachment"))
+            ev.append(ev_("Macro-enabled Office file", 30, "attachment", filename=a["filename"]))
         elif ext in HTML_EXT:
-            ev.append(Evidence("HTML attachment", f"'{a['filename']}' opens a web page from your disk, a common trick to show a fake login page that link scanners can't see.", 35, "attachment"))
+            ev.append(ev_("HTML attachment", 35, "attachment", filename=a["filename"]))
         elif ext in ARCHIVE_EXT:
-            ev.append(Evidence("Compressed attachment", f"'{a['filename']}' is an archive; malware is often hidden inside archives to avoid scanners.", 15, "attachment"))
+            ev.append(ev_("Compressed attachment", 15, "attachment", filename=a["filename"]))
     return ev
 
 
@@ -144,37 +144,35 @@ def parse_email(raw: bytes) -> tuple[list[Evidence], dict, str, list[str]]:
 
     ev: list[Evidence] = []
     # --- authentication (as reported by the receiving server) ---
-    src = "The receiving mail server"
     if auth["dmarc"] in ("fail",):
-        ev.append(Evidence("DMARC failed", f"{src} reports the sender domain's DMARC check FAILED: the message is probably not really from {from_dom}.", 40, "auth"))
+        ev.append(ev_("DMARC failed", 40, "auth", domain=from_dom))
     if auth["spf"] in ("fail", "softfail"):
-        ev.append(Evidence("SPF failed", f"{src} reports SPF {auth['spf']}: the sending server is not authorised to send for this domain.", 20 if auth["spf"] == "fail" else 10, "auth"))
+        ev.append(ev_("SPF failed", 20 if auth["spf"] == "fail" else 10, "auth", result=auth["spf"]))
     if auth["dkim"] in ("fail", "permerror"):
-        ev.append(Evidence("DKIM signature invalid", f"{src} reports the DKIM signature did not verify: the message may have been altered or forged.", 20, "auth"))
+        ev.append(Evidence("DKIM signature invalid", "The receiving mail server reports the DKIM signature did not verify: the message may have been altered or forged.", 20, "auth"))
     if auth["source"] is None:
         ev.append(Evidence("No authentication results", "The headers carry no SPF/DKIM/DMARC results, so the sender can't be confirmed. (Upload the full original message to include them.)", 0, "auth"))
     elif auth["spf"] == "pass" and auth["dkim"] == "pass" and auth["dmarc"] == "pass":
-        ev.append(Evidence("Sender authentication passed", f"SPF, DKIM and DMARC all passed for {from_dom}, as reported by the receiving server. This proves the domain, not that the domain is honest.", -5, "auth"))
+        ev.append(ev_("Sender authentication passed", -5, "auth", domain=from_dom))
 
     # --- sender identity ---
     brand = _brand_in(from_name) or _brand_in(subject)
     if brand and from_dom and not owns(from_dom, BRANDS[brand]):
-        where = "the sender name" if _brand_in(from_name) else "the subject"
+        where = "sender name" if _brand_in(from_name) else "subject"
         free = from_reg in FREE_MAIL
-        ev.append(Evidence("Sender impersonates a brand",
-                           f"{where.capitalize()} mentions {brand.upper()}, but the email comes from {from_dom}" +
-                           (", a free personal mailbox." if free else f", not {', '.join(BRANDS[brand][:2])}."),
-                           45 if free or _brand_in(from_name) else 25, "brand"))
+        ev.append(ev_("Sender impersonates a brand|free" if free else "Sender impersonates a brand|domain",
+                      45 if free or _brand_in(from_name) else 25, "brand", where=where, brand=brand.upper(),
+                      domain=from_dom, official=", ".join(BRANDS[brand][:2])))
     elif brand and from_dom and owns(from_dom, BRANDS[brand]) and auth["dmarc"] == "pass":
-        ev.append(Evidence("Verified brand sender", f"Sent from {from_dom}, an official {brand.upper()} domain, and DMARC passed.", -40, "trust"))
+        ev.append(ev_("Verified brand sender", -40, "trust", domain=from_dom, brand=brand.upper()))
     if re.search(r"[^@\s]+@[^@\s]+\.[a-z]{2,}", from_name, re.I) and from_addr.lower() not in from_name.lower():
-        ev.append(Evidence("Fake address in sender name", f"The display name shows '{from_name}' but the real address is {from_addr}.", 35, "brand"))
+        ev.append(ev_("Fake address in sender name", 35, "brand", name=from_name, address=from_addr))
     rt_doms = {_domain(a) for a in reply_to}
     if from_dom and rt_doms and any(registered_domain(d) != from_reg for d in rt_doms if d):
-        ev.append(Evidence("Replies go somewhere else", f"Reply-To is {', '.join(reply_to)}, a different domain from the sender ({from_dom}). Scammers use this to receive your answer.", 25, "header"))
+        ev.append(ev_("Replies go somewhere else", 25, "header", reply_to=", ".join(reply_to), domain=from_dom))
     rp_dom = _domain(return_path)
     if from_dom and rp_dom and registered_domain(rp_dom) != from_reg and auth["dmarc"] != "pass":
-        ev.append(Evidence("Return-Path differs from sender", f"Bounces go to {rp_dom}, not {from_dom}.", 5, "header"))
+        ev.append(ev_("Return-Path differs from sender", 5, "header", bounce_domain=rp_dom, domain=from_dom))
 
     # --- body ---
     plain, html = msg.get_body(preferencelist=("plain",)), msg.get_body(preferencelist=("html",))
@@ -193,8 +191,7 @@ def parse_email(raw: bytes) -> tuple[list[Evidence], dict, str, list[str]]:
                 shown = re.search(r"(?:https?://)?((?:[a-z0-9-]+\.)+[a-z]{2,})", anchor.strip(), re.I)
                 real = re.match(r"https?://([^/:?#]+)", href, re.I)
                 if shown and real and registered_domain(shown.group(1).lower()) != registered_domain(real.group(1).lower()):
-                    ev.append(Evidence("Link text lies about destination",
-                                       f"The link shows '{anchor.strip()[:80]}' but really opens {real.group(1)}.", 40, "link"))
+                    ev.append(ev_("Link text lies about destination", 40, "link", shown=anchor.strip()[:80], real=real.group(1)))
     if plain is not None and not body_text:
         body_text = plain.get_content().strip()
     body_text = body_text[:MAX_BODY_CHARS]
@@ -202,7 +199,7 @@ def parse_email(raw: bytes) -> tuple[list[Evidence], dict, str, list[str]]:
     atts = _attachments(msg)
     ev += _attachment_evidence(atts)
     if from_reg and from_reg in top_domains() and from_reg not in FREE_MAIL and auth["dmarc"] == "pass" and not brand:
-        ev.append(Evidence("Established sender domain", f"{from_reg} is a well-established domain and DMARC passed.", -15, "trust"))
+        ev.append(ev_("Established sender domain", -15, "trust", domain=from_reg))
 
     details = {"from": {"name": from_name, "address": from_addr}, "reply_to": reply_to, "return_path": return_path,
                "subject": subject, "date": str(msg.get("Date", "")), "to": str(msg.get("To", ""))[:300],

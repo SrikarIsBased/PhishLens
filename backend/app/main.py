@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from . import intel
+from .i18n import LANGS, catalog
 from .auth import admin_user, client_hash, optional_user
 from .drift import drift_report
 from .config import CORS_ORIGIN_REGEX, CORS_ORIGINS, MAX_UPLOAD_BYTES, SCORING_VERSION, VERDICTS
@@ -63,6 +64,14 @@ def health():
     return {"status": "ok", "ml_model_loaded": _model() is not None,
             "versions": {"api": app.version, "scoring": SCORING_VERSION, "model": model_version()},
             "verdicts": list(VERDICTS), "threat_intel": intel.status()}
+
+
+@app.get("/api/i18n/{lang}")
+def i18n_catalog(lang: str):
+    """Translations for evidence titles, explanations (templates) and advice."""
+    if lang not in LANGS:
+        raise HTTPException(404, "Unsupported language")
+    return catalog(lang)
 
 
 @app.get("/api/model")

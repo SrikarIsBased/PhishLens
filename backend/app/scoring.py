@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from .email_analysis import parse_email
-from .rules import Evidence, analyze_message, analyze_upi, analyze_url
+from .rules import Evidence, analyze_message, analyze_upi, analyze_url, ev_
 from . import intel
 from .config import MALICIOUS_AT, SCORING_VERSION, SUSPICIOUS_AT
 from .ml import model_version, url_phish_probability
@@ -96,13 +96,13 @@ def live_checks(ev: list[Evidence], info: dict, trusted: bool, depth: int) -> No
         if internal and len(chain) > 1:
             ev.append(Evidence("Short link points to an internal address", "The redirect leads to a private or internal network address. PhishLens refused to follow it; legitimate public links never do this.", 40, "link"))
         elif len(chain) > 1 and final_host == host and "spam" in chain[-1].lower():
-            ev.append(Evidence("Shortener has blocked this link", f"{host} itself redirects to a spam/abuse warning page: the link was reported as malicious.", 40, "link"))
+            ev.append(ev_("Shortener has blocked this link", 40, "link", host=host))
         elif len(chain) > 1 and final_host != host:
             final = score_url(chain[-1], live=True, _depth=1)
             info["final_url"] = chain[-1]
             info["final_result"] = {k: final[k] for k in ("verdict", "risk_score", "evidence")}
             w = 0  # set in score_url so the total follows the destination
-            ev.append(Evidence("Short link expanded", f"It really leads to {chain[-1]} after {len(chain) - 1} redirect(s). That destination scored {final['risk_score']}/100 ({final['verdict']}).", w, "link"))
+            ev.append(ev_("Short link expanded", w, "link", url=chain[-1], hops=len(chain) - 1, score=final["risk_score"], verdict=final["verdict"]))
         else:
             ev.append(Evidence("Short link could not be expanded", "The real destination is hidden. Treat it with caution.", 5, "link"))
         return
@@ -114,13 +114,13 @@ def live_checks(ev: list[Evidence], info: dict, trusted: bool, depth: int) -> No
     if age["status"] == "ok":
         d = age["age_days"]
         if d < 30:
-            ev.append(Evidence("Newly registered domain", f"{reg} was registered only {d} day(s) ago ({age['created']}). Most phishing domains are used within weeks of registration.", 35, "age"))
+            ev.append(ev_("Newly registered domain", 35, "age", domain=reg, days=d, created=age["created"]))
         elif d < 180:
-            ev.append(Evidence("Recently registered domain", f"{reg} was registered {d} days ago ({age['created']}).", 15, "age"))
+            ev.append(ev_("Recently registered domain", 15, "age", domain=reg, days=d, created=age["created"]))
         elif d > 3 * 365:
-            ev.append(Evidence("Long-established domain", f"{reg} has existed since {age['created']} ({d // 365} years). Old domains are less likely to be throwaway phishing sites.", -15, "age"))
+            ev.append(ev_("Long-established domain", -15, "age", domain=reg, created=age["created"], years=d // 365))
     elif age["status"] == "not_found":
-        ev.append(Evidence("Domain not registered", f"No registration record exists for {reg}. The site may have been taken down, or the link is fake.", 10, "age"))
+        ev.append(ev_("Domain not registered", 10, "age", domain=reg))
 
 
 def intel_checks(ev: list[Evidence], info: dict) -> None:
@@ -132,13 +132,11 @@ def intel_checks(ev: list[Evidence], info: dict) -> None:
     listed = [r for r in results if r.status == "listed"]
     susp = [r for r in results if r.status == "suspicious"]
     if listed:
-        ev.append(Evidence("On a threat blocklist",
-                           " ".join(f"{r.provider}: {r.detail}" for r in listed),
-                           min(90, 70 + 10 * (len(listed) - 1)), "intel"))
+        ev.append(ev_("On a threat blocklist", min(90, 70 + 10 * (len(listed) - 1)), "intel",
+                       details=" ".join(f"{r.provider}: {r.detail}" for r in listed)))
     elif susp:
-        ev.append(Evidence("Reported to threat intelligence",
-                           " ".join(f"{r.provider}: {r.detail}" for r in susp),
-                           min(30, 20 * len(susp)), "intel"))
+        ev.append(ev_("Reported to threat intelligence", min(30, 20 * len(susp)), "intel",
+                       details=" ".join(f"{r.provider}: {r.detail}" for r in susp)))
 
 
 def score_url(url: str, live: bool = False, _depth: int = 0) -> dict:
@@ -159,17 +157,17 @@ def score_url(url: str, live: bool = False, _depth: int = 0) -> dict:
         if info.get("host") in SHORTENERS or info.get("registered_domain") in SHORTENERS:
             ml = None  # the hostname is the shortener, which says nothing about the destination
         elif trusted:
-            ev.append(Evidence("ML model not used", f"The classifier rated the name {prob:.0%} phishing-like, but the domain is verified/well-established, so that is ignored.", 0, "ml"))
+            ev.append(ev_("ML model not used", 0, "ml", pct=round(prob * 100)))
         elif prob >= 0.5:
-            ev.append(Evidence("ML model flags this URL", f"Our hostname classifier (trained on 219k labelled sites) rates it {prob:.0%} phishing-like.", ml_weight(prob), "ml"))
+            ev.append(ev_("ML model flags this URL", ml_weight(prob), "ml", pct=round(prob * 100)))
         else:
-            ev.append(Evidence("ML model: name looks normal", f"Our hostname classifier rates it only {prob:.0%} phishing-like.", ml_weight(prob), "ml"))
+            ev.append(ev_("ML model: name looks normal", ml_weight(prob), "ml", pct=round(prob * 100)))
     if "final_result" in info:
         # once we know the real destination, the short link is exactly as risky as where it goes (+5 for hiding it)
         exp = next(e for e in ev if e.label == "Short link expanded")
         exp.weight = (info["final_result"]["risk_score"] + 5) - sum(e.weight for e in ev if e is not exp)
         if info["final_result"]["verdict"] == "Safe":
-            ev.append(Evidence("Destination is verified", f"The real destination ({info['final_url']}) is an official or well-established site.", 0, "trust"))
+            ev.append(ev_("Destination is verified", 0, "trust", url=info["final_url"]))
     score = clamp(sum(e.weight for e in ev))
     signals = [e for e in ev if e.weight > 0 and e.category != "ml"]
     inconclusive = (not signals and not trusted and prob is not None and 0.4 <= prob < 0.6)
@@ -191,9 +189,8 @@ def _message_evidence(text: str, live: bool, extra_urls: list[str] = (), max_url
         if worst_r["risk_score"] >= 30:
             # a dangerous link counts fully on its own, and adds 60% on top of scam language
             w = round(worst_r["risk_score"] * (1.0 if msg_score <= 0 else 0.6))
-            ev.append(Evidence("Suspicious link inside message",
-                               f"{worst_r['input']} scored {worst_r['risk_score']}/100 ({worst_r['verdict']}) on its own.",
-                               w, "link", info["url_spans"][:3]))
+            ev.append(ev_("Suspicious link inside message", w, "link", info["url_spans"][:3],
+                          url=worst_r["input"], score=worst_r["risk_score"], verdict=worst_r["verdict"]))
     return ev, info, url_results
 
 

@@ -1,149 +1,10 @@
-// Hindi and Telugu translations for verdicts, evidence titles and advice.
-// Keys are the English strings the API returns; anything missing falls back to English.
-const T = {
-  hi: {
-    Malicious: 'खतरनाक', Suspicious: 'संदिग्ध', Safe: 'सुरक्षित', Unknown: 'अज्ञात',
-    'Very likely a scam. Do not interact.': 'यह लगभग निश्चित रूप से धोखा है। इससे कोई संपर्क न करें।',
-    'Several warning signs. Verify before acting.': 'कई चेतावनी संकेत हैं। कुछ भी करने से पहले जाँच लें।',
-    'Verified or long-established. No scam signals found.': 'सत्यापित या लंबे समय से स्थापित। धोखे का कोई संकेत नहीं मिला।',
-    'No strong warning signs, but we could not confirm it is safe.': 'कोई मज़बूत चेतावनी संकेत नहीं, पर हम पुष्टि नहीं कर सके कि यह सुरक्षित है।',
-    'Why we think so': 'हम ऐसा क्यों मानते हैं',
-    'What you should do': 'आपको क्या करना चाहिए',
-    'Asks for OTP / PIN / CVV': 'OTP / PIN / CVV माँगा जा रहा है',
-    'Requests you to share a secret code': 'गुप्त कोड साझा करने को कहा गया है',
-    'Fake KYC / Aadhaar / PAN update': 'नकली KYC / आधार / PAN अपडेट',
-    'Threat of account / service suspension': 'खाता / सेवा बंद करने की धमकी',
-    'Urgency pressure': 'जल्दबाज़ी का दबाव',
-    'Prize / lottery / reward bait': 'इनाम / लॉटरी का लालच',
-    "'Pay to receive' UPI trick": "'पैसे पाने के लिए भुगतान करें' UPI चाल",
-    'Refund / bill / parcel pretext': 'रिफ़ंड / बिल / पार्सल का बहाना',
-    'Job / investment scam language': 'नौकरी / निवेश धोखे की भाषा',
-    'Impersonates police / officials': 'पुलिस / अधिकारी होने का दावा',
-    'Asks to install remote-access app / APK': 'रिमोट-एक्सेस ऐप / APK इंस्टॉल करने को कहा',
-    'Moves you to Telegram / WhatsApp / a private "officer"': 'Telegram / WhatsApp / निजी "अधिकारी" के पास भेजा जा रहा है',
-    'Generic greeting': 'सामान्य अभिवादन (आपका नाम नहीं)',
-    'Pushes you to click a link': 'लिंक पर क्लिक करने का दबाव',
-    'Secrecy request': 'बात छुपाने को कहा गया',
-    'Raw IP address': 'वेबसाइट के नाम की जगह IP पता',
-    'No HTTPS': 'सुरक्षित कनेक्शन (HTTPS) नहीं',
-    "'@' trick in URL": "लिंक में '@' की चाल",
-    'Punycode / look-alike characters': 'मिलते-जुलते अक्षरों वाला डोमेन',
-    'URL shortener': 'छोटा किया गया लिंक (असली पता छुपा)',
-    'High-risk domain ending': 'जोखिम भरा डोमेन अंत',
-    'Too many subdomains': 'बहुत सारे सबडोमेन',
-    'Many hyphens in domain': 'डोमेन में बहुत सारे हाइफ़न',
-    'Very long URL': 'बहुत लंबा लिंक',
-    'Digits in domain name': 'डोमेन नाम में अंक',
-    'Look-alike brand domain': 'ब्रांड जैसा दिखने वाला नकली डोमेन',
-    'Brand name on unofficial site': 'अनधिकृत साइट पर ब्रांड का नाम',
-    'Phishing keywords in link': 'लिंक में फ़िशिंग शब्द',
-    'Direct app/program download': 'सीधे ऐप / प्रोग्राम डाउनलोड',
-    'Official domain': 'आधिकारिक डोमेन',
-    'No payee UPI ID': 'प्राप्तकर्ता की UPI ID नहीं',
-    'Unfamiliar UPI handle': 'अपरिचित UPI हैंडल',
-    'Amount pre-filled': 'राशि पहले से भरी हुई',
-    'Name does not match UPI ID': 'नाम UPI ID से मेल नहीं खाता',
-    'Bait in payment note': 'भुगतान नोट में लालच',
-    'Contains a UPI ID': 'संदेश में UPI ID है',
-    'Unknown call-back number': 'अनजान कॉल-बैक नंबर',
-    'Money amount mentioned': 'पैसों की राशि का ज़िक्र',
-    'ML model flags this URL': 'ML मॉडल ने इस लिंक को खतरनाक माना',
-    'Suspicious link inside message': 'संदेश में संदिग्ध लिंक',
-    'Free hosting / user-content platform': 'मुफ़्त होस्टिंग प्लेटफ़ॉर्म पर बनी साइट',
-    'Newly registered domain': 'हाल ही में (कुछ दिन पहले) बना डोमेन',
-    'Recently registered domain': 'कुछ महीने पहले बना डोमेन',
-    'Long-established domain': 'कई साल पुराना डोमेन',
-    'Domain not registered': 'डोमेन पंजीकृत नहीं है',
-    'Short link expanded': 'छोटे लिंक का असली पता',
-    'Short link could not be expanded': 'छोटे लिंक का असली पता नहीं मिला',
-    'Shortener has blocked this link': 'लिंक-शॉर्टनर ने इस लिंक को ब्लॉक किया है',
-    'Popular, well-established website': 'लोकप्रिय, स्थापित वेबसाइट',
-    'ML model not used': 'ML मॉडल का उपयोग नहीं किया गया',
-    'ML model: name looks normal': 'ML मॉडल: नाम सामान्य दिखता है',
-    'Message, with suspicious parts highlighted': 'संदेश, संदिग्ध हिस्से हाइलाइट किए गए',
-    'Links found in the message': 'संदेश में मिले लिंक',
-    'Do not click the link, reply, or call any number in it.': 'लिंक पर क्लिक न करें, जवाब न दें और उसमें दिए किसी नंबर पर कॉल न करें।',
-    'Never share an OTP, UPI PIN, CVV or password with anyone, even someone claiming to be from your bank.': 'OTP, UPI PIN, CVV या पासवर्ड कभी किसी को न बताएँ, चाहे वह बैंक से होने का दावा करे।',
-    'Remember: entering your UPI PIN or scanning a QR always SENDS money. You never need it to receive money.': 'याद रखें: UPI PIN डालने या QR स्कैन करने से पैसा हमेशा आपके खाते से जाता है। पैसे पाने के लिए इसकी कभी ज़रूरत नहीं होती।',
-    'Do not install AnyDesk, TeamViewer or any APK someone sends you. Uninstall it if you already did.': 'AnyDesk, TeamViewer या कोई भी भेजा गया APK इंस्टॉल न करें। अगर कर लिया है तो तुरंत हटाएँ।',
-    'Open your bank or app directly (type the address yourself or use the official app) instead of using the link.': 'लिंक की जगह अपने बैंक की आधिकारिक ऐप खोलें या पता खुद टाइप करें।',
-    "There is no such thing as a 'digital arrest'. Hang up and call 1930 or your local police station.": "'डिजिटल अरेस्ट' जैसा कुछ नहीं होता। फ़ोन काटें और 1930 या नज़दीकी पुलिस स्टेशन को कॉल करें।",
-    'If you already shared details or paid: call 1930 (National Cyber Crime Helpline) or report at cybercrime.gov.in, and inform your bank immediately.': 'अगर आपने जानकारी दे दी है या भुगतान कर दिया है: तुरंत 1930 पर कॉल करें या cybercrime.gov.in पर शिकायत करें, और अपने बैंक को बताएँ।',
-    'Report the sender number on Sanchar Saathi (sancharsaathi.gov.in → Chakshu).': 'भेजने वाले नंबर की शिकायत संचार साथी (sancharsaathi.gov.in → चक्षु) पर करें।',
-    'No strong scam signals found, but stay careful: verify unexpected requests through an official channel.': 'धोखे के मज़बूत संकेत नहीं मिले, फिर भी सावधान रहें: अनपेक्षित अनुरोधों की आधिकारिक माध्यम से जाँच करें।',
-  },
-  te: {
-    Malicious: 'ప్రమాదకరం', Suspicious: 'అనుమానాస్పదం', Safe: 'సురక్షితం', Unknown: 'తెలియదు',
-    'Very likely a scam. Do not interact.': 'ఇది దాదాపు ఖచ్చితంగా మోసం. దీనికి స్పందించకండి.',
-    'Several warning signs. Verify before acting.': 'అనేక హెచ్చరిక సంకేతాలు ఉన్నాయి. ఏదైనా చేసే ముందు నిర్ధారించుకోండి.',
-    'Verified or long-established. No scam signals found.': 'ధృవీకరించబడినది లేదా చాలా కాలంగా ఉన్నది. మోస సంకేతాలు లేవు.',
-    'No strong warning signs, but we could not confirm it is safe.': 'బలమైన హెచ్చరిక సంకేతాలు లేవు, కానీ ఇది సురక్షితమని నిర్ధారించలేకపోయాము.',
-    'Why we think so': 'మేము ఎందుకు ఇలా భావిస్తున్నాం',
-    'What you should do': 'మీరు ఏమి చేయాలి',
-    'Asks for OTP / PIN / CVV': 'OTP / PIN / CVV అడుగుతోంది',
-    'Requests you to share a secret code': 'రహస్య కోడ్ పంచుకోమని అడుగుతోంది',
-    'Fake KYC / Aadhaar / PAN update': 'నకిలీ KYC / ఆధార్ / PAN అప్‌డేట్',
-    'Threat of account / service suspension': 'ఖాతా / సేవ నిలిపివేస్తామని బెదిరింపు',
-    'Urgency pressure': 'తొందరపెట్టే ఒత్తిడి',
-    'Prize / lottery / reward bait': 'బహుమతి / లాటరీ ఆశ చూపడం',
-    "'Pay to receive' UPI trick": "'డబ్బు పొందడానికి చెల్లించండి' UPI మోసం",
-    'Refund / bill / parcel pretext': 'రీఫండ్ / బిల్ / పార్సెల్ సాకు',
-    'Job / investment scam language': 'ఉద్యోగ / పెట్టుబడి మోసపు భాష',
-    'Impersonates police / officials': 'పోలీసు / అధికారులమని నటించడం',
-    'Asks to install remote-access app / APK': 'రిమోట్-యాక్సెస్ యాప్ / APK ఇన్‌స్టాల్ చేయమంటోంది',
-    'Moves you to Telegram / WhatsApp / a private "officer"': 'Telegram / WhatsApp / ప్రైవేట్ "అధికారి" వద్దకు పంపుతోంది',
-    'Generic greeting': 'మీ పేరు లేని సాధారణ పలకరింపు',
-    'Pushes you to click a link': 'లింక్ క్లిక్ చేయమని ఒత్తిడి',
-    'Secrecy request': 'రహస్యంగా ఉంచమని అడగడం',
-    'Raw IP address': 'వెబ్‌సైట్ పేరు బదులు IP చిరునామా',
-    'No HTTPS': 'సురక్షిత కనెక్షన్ (HTTPS) లేదు',
-    "'@' trick in URL": "లింక్‌లో '@' మోసం",
-    'Punycode / look-alike characters': 'ఒకేలా కనిపించే అక్షరాల డొమైన్',
-    'URL shortener': 'కుదించిన లింక్ (అసలు చిరునామా దాచబడింది)',
-    'High-risk domain ending': 'ప్రమాదకర డొమైన్ ముగింపు',
-    'Too many subdomains': 'చాలా సబ్‌డొమైన్‌లు',
-    'Many hyphens in domain': 'డొమైన్‌లో చాలా హైఫన్‌లు',
-    'Very long URL': 'చాలా పొడవైన లింక్',
-    'Digits in domain name': 'డొమైన్ పేరులో అంకెలు',
-    'Look-alike brand domain': 'బ్రాండ్‌లా కనిపించే నకిలీ డొమైన్',
-    'Brand name on unofficial site': 'అనధికార సైట్‌లో బ్రాండ్ పేరు',
-    'Phishing keywords in link': 'లింక్‌లో ఫిషింగ్ పదాలు',
-    'Direct app/program download': 'నేరుగా యాప్ / ప్రోగ్రామ్ డౌన్‌లోడ్',
-    'Official domain': 'అధికారిక డొమైన్',
-    'No payee UPI ID': 'గ్రహీత UPI ID లేదు',
-    'Unfamiliar UPI handle': 'తెలియని UPI హ్యాండిల్',
-    'Amount pre-filled': 'మొత్తం ముందే నింపబడింది',
-    'Name does not match UPI ID': 'పేరు UPI IDతో సరిపోలడం లేదు',
-    'Bait in payment note': 'చెల్లింపు నోట్‌లో ఆశ చూపడం',
-    'Contains a UPI ID': 'సందేశంలో UPI ID ఉంది',
-    'Unknown call-back number': 'తెలియని కాల్-బ్యాక్ నంబర్',
-    'Money amount mentioned': 'డబ్బు మొత్తం ప్రస్తావన',
-    'ML model flags this URL': 'ML మోడల్ ఈ లింక్‌ను ప్రమాదకరంగా గుర్తించింది',
-    'Suspicious link inside message': 'సందేశంలో అనుమానాస్పద లింక్',
-    'Free hosting / user-content platform': 'ఉచిత హోస్టింగ్ ప్లాట్‌ఫారమ్‌పై ఉన్న సైట్',
-    'Newly registered domain': 'కొద్ది రోజుల క్రితమే నమోదైన డొమైన్',
-    'Recently registered domain': 'కొన్ని నెలల క్రితం నమోదైన డొమైన్',
-    'Long-established domain': 'చాలా సంవత్సరాల పాత డొమైన్',
-    'Domain not registered': 'డొమైన్ నమోదు కాలేదు',
-    'Short link expanded': 'కుదించిన లింక్ అసలు చిరునామా',
-    'Short link could not be expanded': 'కుదించిన లింక్ అసలు చిరునామా దొరకలేదు',
-    'Shortener has blocked this link': 'లింక్ షార్ట్‌నర్ ఈ లింక్‌ను బ్లాక్ చేసింది',
-    'Popular, well-established website': 'ప్రసిద్ధ, స్థిరపడిన వెబ్‌సైట్',
-    'ML model not used': 'ML మోడల్ ఉపయోగించబడలేదు',
-    'ML model: name looks normal': 'ML మోడల్: పేరు సాధారణంగా ఉంది',
-    'Message, with suspicious parts highlighted': 'సందేశం, అనుమానాస్పద భాగాలు హైలైట్ చేయబడ్డాయి',
-    'Links found in the message': 'సందేశంలో కనిపించిన లింక్‌లు',
-    'Do not click the link, reply, or call any number in it.': 'లింక్ క్లిక్ చేయకండి, జవాబు ఇవ్వకండి, అందులోని నంబర్‌కు కాల్ చేయకండి.',
-    'Never share an OTP, UPI PIN, CVV or password with anyone, even someone claiming to be from your bank.': 'OTP, UPI PIN, CVV లేదా పాస్‌వర్డ్‌ను ఎవరికీ చెప్పకండి, బ్యాంక్ నుండి అని చెప్పినా సరే.',
-    'Remember: entering your UPI PIN or scanning a QR always SENDS money. You never need it to receive money.': 'గుర్తుంచుకోండి: UPI PIN ఎంటర్ చేయడం లేదా QR స్కాన్ చేయడం ఎప్పుడూ డబ్బు పంపుతుంది. డబ్బు పొందడానికి అది ఎప్పుడూ అవసరం లేదు.',
-    'Do not install AnyDesk, TeamViewer or any APK someone sends you. Uninstall it if you already did.': 'AnyDesk, TeamViewer లేదా ఎవరో పంపిన APK ఇన్‌స్టాల్ చేయకండి. ఇప్పటికే చేసి ఉంటే వెంటనే తొలగించండి.',
-    'Open your bank or app directly (type the address yourself or use the official app) instead of using the link.': 'లింక్ బదులు మీ బ్యాంక్ అధికారిక యాప్‌ను నేరుగా తెరవండి లేదా చిరునామాను మీరే టైప్ చేయండి.',
-    "There is no such thing as a 'digital arrest'. Hang up and call 1930 or your local police station.": "'డిజిటల్ అరెస్ట్' అనేది లేదు. ఫోన్ పెట్టేసి 1930 లేదా దగ్గరి పోలీస్ స్టేషన్‌కు కాల్ చేయండి.",
-    'If you already shared details or paid: call 1930 (National Cyber Crime Helpline) or report at cybercrime.gov.in, and inform your bank immediately.': 'మీరు ఇప్పటికే వివరాలు ఇచ్చినా లేదా చెల్లించినా: వెంటనే 1930కు కాల్ చేయండి లేదా cybercrime.gov.inలో ఫిర్యాదు చేయండి, మీ బ్యాంక్‌కు తెలియజేయండి.',
-    'Report the sender number on Sanchar Saathi (sancharsaathi.gov.in → Chakshu).': 'పంపినవారి నంబర్‌ను సంచార్ సాథీ (sancharsaathi.gov.in → చక్షు)లో ఫిర్యాదు చేయండి.',
-    'No strong scam signals found, but stay careful: verify unexpected requests through an official channel.': 'బలమైన మోస సంకేతాలు లేవు, అయినా జాగ్రత్తగా ఉండండి: అనుకోని అభ్యర్థనలను అధికారిక మార్గంలో నిర్ధారించుకోండి.',
-  },
-}
+// Language support (English, Hindi, Telugu).
+// - Interface text: UI dictionaries in ./locales/ui.js, keyed by the English string, with {var} placeholders.
+// - Scan results: the API returns English plus a template key and params for every piece of evidence;
+//   the translated templates come from GET /api/i18n/{lang} (one catalog shared with the PDF report).
+// Anything missing falls back to English, never to a blank.
+import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { UI } from './locales/ui'
 
 export const LANGS = [
   { id: 'en', label: 'English' },
@@ -151,4 +12,69 @@ export const LANGS = [
   { id: 'te', label: 'తెలుగు' },
 ]
 
-export const tr = (lang, s) => (lang !== 'en' && T[lang]?.[s]) || s
+const fill = (s, vars) => (vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s)
+
+const catalogs = {}
+function loadCatalog(lang) {
+  if (lang === 'en') return Promise.resolve(null)
+  catalogs[lang] ??= fetch(`/api/i18n/${lang}`).then(r => (r.ok ? r.json() : null)).catch(() => null)
+  return catalogs[lang]
+}
+
+export function makeT(lang, catalog) {
+  const ui = UI[lang] || {}
+  const values = catalog?.values || {}
+  const t = (s, vars) => fill(ui[s] || s, vars)
+  return {
+    lang,
+    t,
+    verdict: (v) => values[v] || ui[v] || v,
+    evidence: (e) => {
+      if (!catalog) return { label: e.label, detail: e.detail }
+      const tpl = catalog.details[e.key || e.label]
+      let detail = e.detail
+      if (tpl) {
+        const params = Object.fromEntries(Object.entries(e.params || {}).map(([k, v]) => [k, typeof v === 'string' ? (values[v] || v) : v]))
+        const out = fill(tpl, params)
+        if (!/\{\w+\}/.test(out)) detail = out // a missing value keeps the English sentence
+      }
+      return { label: catalog.labels[e.label] || e.label, detail }
+    },
+    rec: (r) => catalog?.recommendations[r] || r,
+  }
+}
+
+const I18n = createContext(makeT('en', null))
+
+export function I18nProvider({ lang, children }) {
+  const [loaded, setLoaded] = useState({})
+  useEffect(() => {
+    let live = true
+    loadCatalog(lang).then(c => { if (live) setLoaded(prev => ({ ...prev, [lang]: c })) })
+    document.documentElement.lang = lang
+    return () => { live = false }
+  }, [lang])
+  const catalog = loaded[lang] ?? null
+  const value = useMemo(() => makeT(lang, catalog), [lang, catalog])
+  return createElement(I18n.Provider, { value }, children)
+}
+
+export const useI18n = () => useContext(I18n)
+
+/** Language preference: a choice made now wins, then the account setting, then this browser's last choice. */
+export function useLanguage(user, saveToAccount) {
+  const [stored] = useState(() => {
+    const saved = localStorage.getItem('pl-lang')
+    if (LANGS.some(l => l.id === saved)) return saved
+    const nav = (navigator.language || 'en').slice(0, 2)
+    return LANGS.some(l => l.id === nav) ? nav : 'en'
+  })
+  const [chosen, setChosen] = useState(null)
+  const lang = chosen || user?.language || stored
+  const setLang = useCallback((l) => {
+    setChosen(l)
+    localStorage.setItem('pl-lang', l)
+    if (user) saveToAccount(l)
+  }, [user, saveToAccount])
+  return [lang, setLang]
+}

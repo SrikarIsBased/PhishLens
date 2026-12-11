@@ -173,9 +173,21 @@ class Evidence:
     weight: int
     category: str = "rule"
     spans: list[list[int]] = field(default_factory=list)  # [start, end] in the input text
+    key: str = ""                                          # translation key (template); defaults to label
+    params: dict = field(default_factory=dict)            # values for the template
+
+    def __post_init__(self):
+        self.key = self.key or self.label
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+
+def ev_(key: str, weight: int, category: str = "rule", spans: list | None = None, **params) -> Evidence:
+    """Evidence whose explanation is a template from app/explain.py filled with params."""
+    from .explain import TEMPLATES
+    params = {k: (v if isinstance(v, (int, float)) else str(v)) for k, v in params.items()}
+    return Evidence(key.split("|")[0], TEMPLATES[key].format(**params), weight, category, spans or [], key, params)
 
 
 # --------------------------------------------------------------------------
@@ -239,7 +251,7 @@ def analyze_url(raw_url: str) -> tuple[list[Evidence], dict]:
     # IP address instead of a domain name
     try:
         ipaddress.ip_address(host)
-        ev.append(Evidence("Raw IP address", f"The link points to {host} instead of a named website. Legitimate services almost never do this.", 35))
+        ev.append(ev_("Raw IP address", 35, host=host))
     except ValueError:
         pass
 
@@ -254,21 +266,21 @@ def analyze_url(raw_url: str) -> tuple[list[Evidence], dict]:
 
     reg = info["registered_domain"]
     if reg in SHORTENERS or host in SHORTENERS:
-        ev.append(Evidence("URL shortener", f"{host} hides the final destination. Until we know where it leads, treat it as suspicious.", 30))
+        ev.append(ev_("URL shortener", 30, host=host))
 
     tld = host.rsplit(".", 1)[-1]
     if tld in SUSPICIOUS_TLDS:
-        ev.append(Evidence("High-risk domain ending", f".{tld} domains are cheap and heavily abused for phishing.", 15))
+        ev.append(ev_("High-risk domain ending", 15, tld=tld))
 
     subdomains = host.split(".")[:-2] if reg.count(".") == 1 else host.split(".")[:-3]
     if len(subdomains) >= 3:
-        ev.append(Evidence("Too many subdomains", f"'{host}' stacks {len(subdomains)} subdomains, a common trick to put a brand name in front of a fake domain.", 15))
+        ev.append(ev_("Too many subdomains", 15, host=host, count=len(subdomains)))
 
     if reg.count("-") >= 2 or host.count("-") >= 3:
         ev.append(Evidence("Many hyphens in domain", "Domains like secure-login-bank-update.com are typical of phishing kits.", 10))
 
     if len(url) > 100:
-        ev.append(Evidence("Very long URL", f"The link is {len(url)} characters long, often used to hide the real domain.", 5))
+        ev.append(ev_("Very long URL", 5, length=len(url)))
 
     if re.search(r"\d", reg.split(".")[0]) and not ipaddress_like(host):
         ev.append(Evidence("Digits in domain name", "Numbers inside a brand-like name (e.g. paytm1, sbi4) are a common look-alike trick.", 5))
@@ -277,8 +289,7 @@ def analyze_url(raw_url: str) -> tuple[list[Evidence], dict]:
     popular = (reg in top_domains() or host in top_domains()) and not platform and reg not in SHORTENERS and host not in SHORTENERS
     info["popular_domain"] = popular
     if platform:
-        ev.append(Evidence("Free hosting / user-content platform",
-                           f"The page is hosted on {platform}, where anyone can publish a page in minutes. Phishing kits often live here.", 15))
+        ev.append(ev_("Free hosting / user-content platform", 15, platform=platform))
 
     # Brand impersonation
     label = reg.split(".")[0] if not platform else host.split(".")[0]
@@ -300,31 +311,29 @@ def analyze_url(raw_url: str) -> tuple[list[Evidence], dict]:
             # look-alike of the registered label
             for ol in official_labels | {brand}:
                 if len(ol) >= 4 and label != ol and ol not in raw_tokens and (deglyphed == ol or ol in tokens or any(t != ol and abs(len(t) - len(ol)) <= 2 and levenshtein(t, ol) <= (1 if len(ol) <= 6 else 2) for t in tokens | {label, deglyphed})):
-                    ev.append(Evidence("Look-alike brand domain", f"'{reg}' imitates {brand.upper()} (official: {', '.join(domains[:2])}).", 45, "brand"))
+                    ev.append(ev_("Look-alike brand domain", 45, "brand", domain=reg, brand=brand.upper(), official=", ".join(domains[:2])))
                     break
             else:
                 if re.search(rf"(?<![a-z]){re.escape(brand)}(?![a-z])", full_lower) or (len(brand) >= 4 and (brand in raw_tokens or label.startswith(brand))) or (official_labels & raw_tokens):
-                    ev.append(Evidence("Brand name on unofficial site", f"The link mentions {brand.upper()} but is hosted on '{reg}', not {', '.join(domains[:2])}.", 35, "brand"))
+                    ev.append(ev_("Brand name on unofficial site", 35, "brand", domain=reg, brand=brand.upper(), official=", ".join(domains[:2])))
                 else:
                     continue
             break
 
     bait = [w for w in URL_BAIT_WORDS if w in full_lower]
     if bait and not info.get("official_brand"):
-        ev.append(Evidence("Phishing keywords in link", f"Contains: {', '.join(sorted(set(bait))[:6])}.", min(5 * len(bait), 15)))
+        ev.append(ev_("Phishing keywords in link", min(5 * len(bait), 15), words=", ".join(sorted(set(bait))[:6])))
 
     if re.search(r"\.(apk|exe|scr|bat|msi)(\?|$)", p.path.lower()):
         ev.append(Evidence("Direct app/program download", "The link downloads an installable file. Fake banking APKs steal SMS and OTPs.", 40))
 
     if p.port and p.port not in (80, 443):
-        ev.append(Evidence("Unusual port", f"The site runs on port {p.port}, uncommon for genuine services.", 10))
+        ev.append(ev_("Unusual port", 10, port=p.port))
 
     if info.get("official_brand"):
-        ev.append(Evidence("Official domain", f"{reg} belongs to {info['official_brand'].upper()}.", -40, "trust"))
+        ev.append(ev_("Official domain", -40, "trust", domain=reg, brand=info["official_brand"].upper()))
     elif popular:
-        ev.append(Evidence("Popular, well-established website",
-                           f"{reg} is among the 20,000 most visited sites worldwide (Tranco list). Popular is not the same as safe, but phishing sites are almost never this popular.",
-                           -25, "trust"))
+        ev.append(ev_("Popular, well-established website", -25, "trust", domain=reg))
 
     return ev, info
 
@@ -352,22 +361,22 @@ def analyze_upi(uri: str) -> tuple[list[Evidence], dict]:
     else:
         handle = pa.split("@")[-1].lower()
         if handle not in KNOWN_UPI_HANDLES:
-            ev.append(Evidence("Unfamiliar UPI handle", f"'@{handle}' is not a common bank/app handle. Double-check who you are paying.", 10))
+            ev.append(ev_("Unfamiliar UPI handle", 10, handle=handle))
         user = pa.split("@")[0].lower()
         if re.fullmatch(r"[6-9]\d{9}", user):
             ev.append(Evidence("Personal mobile-number UPI ID", "Payments go to an individual's phone-number UPI ID, not a registered business.", 5))
 
     if am:
-        ev.append(Evidence("Amount pre-filled", f"Scanning this QR will request a payment of ₹{am}. Scanning a QR always SENDS money, it never receives it.", 15))
+        ev.append(ev_("Amount pre-filled", 15, amount=am))
 
     text = f"{pn} {note}".lower()
     for brand, domains in BRANDS.items():
         if len(brand) >= 3 and brand in text:
             if pa and brand not in pa.lower():
-                ev.append(Evidence("Name does not match UPI ID", f"Display name mentions {brand.upper()} but money goes to {pa}.", 30, "brand"))
+                ev.append(ev_("Name does not match UPI ID", 30, "brand", brand=brand.upper(), vpa=pa))
             break
     if re.search(r"refund|prize|reward|cashback|lottery|kyc|receive|winning", text):
-        ev.append(Evidence("Bait in payment note", f"Note says '{note or pn}'. You never pay to receive a refund or prize.", 30))
+        ev.append(ev_("Bait in payment note", 30, note=note or pn))
     return ev, info
 
 

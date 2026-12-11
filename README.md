@@ -30,7 +30,7 @@ pay or share an OTP.
 | **UPI & QR aware** | Upload a QR screenshot: PhishLens decodes it and shows who really gets paid, the pre-filled amount, and mismatches like "PhonePe Refund Team" paying to a random `@ybl` ID. |
 | **Look-alike domains** | `paytrn` → paytm (`rn` looks like `m`), `amaz0n`, brand names on unofficial domains (`sbi-kyc-update.online`), IP-address links, punycode, `.apk` downloads, free-hosting sites (`*.web.app`, `*.github.io` …). |
 | **Live checks** | Domain registration age via RDAP ("registered 3 days ago"), short-link expansion with HEAD requests only (bit.ly, tinyurl … are followed to their real destination), Tranco top-20k popularity to avoid flagging real sites. |
-| **Hindi & Telugu** | One click switches verdicts, evidence titles and advice to हिन्दी or తెలుగు. |
+| **Hindi & Telugu** | The whole interface, every explanation, the advice and the printable report in English, हिन्दी or తెలుగు. Signed-in users' choice is saved to their account. |
 | **Report & share** | Printable/PDF report with the evidence and the steps for 1930 / cybercrime.gov.in, a one-tap "copy warning for family" message, and native share on phones. |
 | **History** | Recent scans are kept in your browser only (localStorage). |
 | **Chrome extension** | Toolbar badge with the score of every page, full-width warning on Malicious pages (shadow DOM so the page can't hide it), popup with the top reasons and a link to the full explanation. |
@@ -198,7 +198,8 @@ extension/ Chrome Manifest V3 extension
 
 - Benchmark scores overstate real-world accuracy; the model sees only the hostname.
 - Domain-age lookups don't work for TLDs without RDAP (for example `.edu`), and depend on internet access.
-- Hindi/Telugu cover verdicts, evidence titles and advice; the longer evidence details are still in English.
+- The Hindi and Telugu translations were written with AI assistance and have not yet been reviewed by native speakers.
+  Scam detection itself works on English text; Hindi/Telugu *messages* are not yet analysed for scam language.
 - Rules are tuned for Indian scam patterns; other regions would need their own brand list and phrases.
 
 ## Security configuration
