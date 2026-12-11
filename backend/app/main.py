@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -11,7 +12,7 @@ from . import intel
 from .i18n import LANGS, catalog
 from .auth import admin_user, client_hash, optional_user
 from .drift import drift_report
-from .config import CORS_ORIGIN_REGEX, CORS_ORIGINS, MAX_UPLOAD_BYTES, SCORING_VERSION, VERDICTS
+from .config import CORS_ORIGIN_REGEX, CORS_ORIGINS, LIVE_CHECKS, MAX_UPLOAD_BYTES, SCORING_VERSION, VERDICTS
 from .db import User, get_db, init_db
 from .ml import model_metrics, model_version, _model
 from .qr import decode_qr
@@ -25,6 +26,12 @@ from .security import SecurityMiddleware, client_key
 
 @asynccontextmanager
 async def lifespan(_app):
+    logger = logging.getLogger("phishlens")
+    if not logger.handlers:  # our own access log (no IPs, no query strings); run uvicorn with --no-access-log
+        h = logging.StreamHandler()
+        h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+        logger.addHandler(h)
+        logger.setLevel(logging.INFO)
     init_db()
     yield
 
@@ -88,12 +95,12 @@ def model_drift(days: int = 30, _admin: User = Depends(admin_user), db: Session 
 
 @app.post("/api/scan/url")
 def scan_url(body: UrlIn, ctx: ScanContext = Depends()):
-    return ctx.done(score_url(body.url, live=body.live), body.url)
+    return ctx.done(score_url(body.url, live=body.live and LIVE_CHECKS), body.url)
 
 
 @app.post("/api/scan/message")
 def scan_message(body: MessageIn, ctx: ScanContext = Depends()):
-    return ctx.done(score_message(body.text, live=body.live), body.text)
+    return ctx.done(score_message(body.text, live=body.live and LIVE_CHECKS), body.text)
 
 
 def _read_capped(file: UploadFile, what: str) -> bytes:
@@ -111,7 +118,7 @@ def scan_email(file: UploadFile = File(..., description=".eml file or the raw me
                live: bool = Form(True), ctx: ScanContext = Depends()):
     raw = _read_capped(file, "Email")
     try:
-        res = score_email(raw, live=live)
+        res = score_email(raw, live=live and LIVE_CHECKS)
     except ValueError as e:
         raise HTTPException(400, str(e))
     summary = f"{res['details']['from']['address']} | {res['details']['subject']}"
@@ -132,9 +139,9 @@ def scan_qr(file: UploadFile = File(...), ctx: ScanContext = Depends()):
     if low.startswith("upi://"):
         res = score_upi(payload)
     elif low.startswith(("http://", "https://", "www.")) or ("." in payload and " " not in payload):
-        res = score_url(payload, live=True)
+        res = score_url(payload, live=LIVE_CHECKS)
     else:
-        res = score_message(payload, live=True)
+        res = score_message(payload, live=LIVE_CHECKS)
     res["decoded"] = payload
     res["qr_kind"] = res["kind"]
     res["kind"] = "qr"

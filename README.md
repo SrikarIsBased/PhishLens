@@ -287,3 +287,25 @@ scans per day by verdict (with a table view), what people scan, accounts vs gues
 users and history opt-ins, which threat-intel providers are on, model/scoring versions and model drift (PSI).
 It is built only from metadata: the scanned text, results, hashed IPs and which user ran a scan are never
 returned. API: `GET /api/admin/overview?days=30`, `GET /api/admin/scans?limit=50`, `GET /api/admin/model/drift`.
+
+## Testing and CI
+
+| Check | Command | What it covers |
+|---|---|---|
+| Backend tests | `cd backend && python -m pytest -q` | detection rules, scoring policy, SSRF guard, accounts and privacy, email, threat intel (mocked), ML, translations, admin, hardening. No outside network calls. |
+| Translations | `cd frontend && npm run check:i18n` | every interface string has Hindi and Telugu with the same `{placeholders}` |
+| Lint and build | `npm run lint && npm run build` | |
+| End-to-end | `cd frontend && npm run test:e2e` | a real browser against the production build and a throwaway backend database: scans of every kind, Unknown-never-Safe, languages, sign-up / history / delete account, admin access |
+
+End-to-end tests use Playwright (a dev-only dependency). Locally they run in Microsoft Edge, which ships
+with Windows, so no browser download is needed (set `E2E_CHANNEL=chrome` to use Chrome instead).
+They start their own servers on ports 8100 and 5180 with live lookups switched off (`PHISHLENS_LIVE_CHECKS=0`).
+
+GitHub Actions (`.github/workflows/ci.yml`) runs all of the above on every push and pull request,
+plus `pip-audit` and `npm audit` for known vulnerabilities in dependencies.
+
+**Hardening in place:** SSRF-safe fetching, upload and image-size caps, scan and sign-in rate limits,
+cross-site write blocking (Origin check on top of SameSite cookies), HttpOnly session cookies,
+security headers (CSP, frame denial, no-referrer, HSTS when served over HTTPS), request IDs, and an
+access log that records only method, path, status and timing. Run uvicorn with `--no-access-log`
+in production so client IPs are not logged either.

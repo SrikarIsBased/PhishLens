@@ -7,6 +7,7 @@ from pathlib import Path
 _tmp = tempfile.mkdtemp(prefix="phishlens-test-")
 os.environ["PHISHLENS_DATABASE_URL"] = "sqlite:///" + os.path.join(_tmp, "test.db").replace("\\", "/")
 os.environ.setdefault("PHISHLENS_RATE_LIMIT_PER_MIN", "10000")
+os.environ.setdefault("PHISHLENS_AUTH_RATE_LIMIT_PER_MIN", "10000")
 os.environ.setdefault("PHISHLENS_GUEST_DAILY_SCANS", "10000")
 os.environ.setdefault("PHISHLENS_LOGIN_ATTEMPTS_PER_15MIN", "10000")
 os.environ.setdefault("PHISHLENS_ADMIN_EMAILS", "admin@example.com")
