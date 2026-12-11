@@ -16,6 +16,7 @@ from .db import User, get_db, init_db
 from .ml import model_metrics, model_version, _model
 from .qr import decode_qr
 from .routes_account import router as account_router
+from .routes_admin import router as admin_router
 from .rules import Evidence
 from .scans import check_quota, record_scan
 from .scoring import score_email, score_message, score_upi, score_url, _finish
@@ -34,6 +35,7 @@ app.add_middleware(SecurityMiddleware)
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_origin_regex=CORS_ORIGIN_REGEX,
                    allow_methods=["GET", "POST", "PATCH", "DELETE"], allow_headers=["Content-Type"])
 app.include_router(account_router)
+app.include_router(admin_router)
 
 
 class UrlIn(BaseModel):

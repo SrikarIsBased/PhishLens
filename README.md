@@ -274,3 +274,16 @@ Live URL scans are also checked against threat-intelligence sources behind one p
 
 A listing by one provider adds +70 (Malicious on its own), each further listing +10. Being absent from every
 list never lowers the score. `GET /api/health` shows which providers are enabled (never the keys).
+
+## Reports and admin dashboard
+
+**Scan report.** "Download report (PDF)" opens a print-ready page in the chosen language with the verdict,
+every piece of evidence, the advice, the scan ID and the scoring/model versions; the browser's
+"Save as PDF" turns it into a file. Printing is done by the browser on purpose: it lays out Hindi and
+Telugu text correctly with no extra fonts or server dependencies.
+
+**Admin dashboard** (`#admin`, only for accounts listed in `PHISHLENS_ADMIN_EMAILS`):
+scans per day by verdict (with a table view), what people scan, accounts vs guests, average risk,
+users and history opt-ins, which threat-intel providers are on, model/scoring versions and model drift (PSI).
+It is built only from metadata: the scanned text, results, hashed IPs and which user ran a scan are never
+returned. API: `GET /api/admin/overview?days=30`, `GET /api/admin/scans?limit=50`, `GET /api/admin/model/drift`.

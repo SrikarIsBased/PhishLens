@@ -90,6 +90,7 @@ export function AccountMenu({ user, setUser }) {
             <input type="checkbox" className="mt-1" checked={user.history_opt_in} onChange={toggleHistory} />
             <span>{t('Save my scans to my account')}<span className="block text-xs text-slate-500">{t('Off by default. When off, we keep no copy of what you scan.')}</span></span>
           </label>
+          {user.role === 'admin' && <a href="#admin" onClick={() => setOpen(false)} className="btn-ghost block py-1.5 text-center">📊 {t('Admin dashboard')}</a>}
           {msg && <p role="alert" className="text-xs text-red-600">{msg}</p>}
           <div className="flex gap-2 pt-1">
             <button onClick={signOut} className="btn-ghost flex-1 py-1.5">{t('Sign out')}</button>

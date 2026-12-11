@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Scanner from './components/Scanner'
 import ModelCard from './components/ModelCard'
+import Admin from './components/Admin'
 import { AccountMenu, AuthDialog } from './components/Account'
 import { getMe, updateMe } from './api'
 import { I18nProvider, LANGS, useI18n, useLanguage } from './i18n'
@@ -52,6 +53,13 @@ function Page({ user, setUser, lang, setLang }) {
   const { t } = useI18n()
   const [dark, setDark] = useDarkMode()
   const [authOpen, setAuthOpen] = useState(false)
+  const [hash, setHash] = useState(() => window.location.hash)
+  useEffect(() => {
+    const on = () => setHash(window.location.hash)
+    window.addEventListener('hashchange', on)
+    return () => window.removeEventListener('hashchange', on)
+  }, [])
+  const adminView = hash === '#admin' && user?.role === 'admin'
   return (
     <div className="min-h-screen">
       <a href="#scan" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:shadow">{t('Skip to scanner')}</a>
@@ -73,7 +81,7 @@ function Page({ user, setUser, lang, setLang }) {
         </div>
       </header>
 
-      <main>
+      {adminView ? <main><Admin /></main> : <main>
         <section className="relative overflow-hidden">
           <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.18),transparent_60%)]" />
           <div className="mx-auto max-w-4xl px-4 pb-4 pt-12 text-center sm:pt-16">
@@ -109,7 +117,7 @@ function Page({ user, setUser, lang, setLang }) {
           </div>
           <ModelCard />
         </section>
-      </main>
+      </main>}
 
       <footer className="border-t border-slate-200 px-4 py-8 text-center text-sm text-slate-500 dark:border-slate-800">
         <p>{t('Already lost money? Call 1930 or report at')} <a className="underline" href="https://cybercrime.gov.in" target="_blank" rel="noreferrer">cybercrime.gov.in</a>.</p>

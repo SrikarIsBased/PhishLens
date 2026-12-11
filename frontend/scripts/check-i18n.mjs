@@ -45,6 +45,7 @@ const INDIRECT = [
   'email', 'message', 'UPI request', 'link',
   'Scanned', 'Content', 'Website', 'Short link leads to', 'Domain registered', 'UPI payee', 'Payee name shown',
   'Amount requested', 'Links in message', 'UPI IDs in message', 'Phone numbers in message',
+  'Stable', 'Moderate shift', 'Significant shift', 'Not enough data yet', 'No baseline', 'Account', 'Guest',
 ]
 INDIRECT.forEach(k => keys.add(k))
 

@@ -35,3 +35,7 @@ export const scanEmail = (file) => {
 }
 export const getModel = () => fetch('/api/model').then(handle)
 export const getHealth = () => fetch('/api/health').then(handle)
+
+// admin (server checks the role; these 403 for everyone else)
+export const getAdminOverview = (days) => fetch(`/api/admin/overview?days=${days}`).then(handle)
+export const getAdminScans = (limit = 50) => fetch(`/api/admin/scans?limit=${limit}`).then(handle)
