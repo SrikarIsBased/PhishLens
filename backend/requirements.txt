@@ -9,3 +9,6 @@ numpy>=2.0
 opencv-python-headless>=4.10
 # one data layer for SQLite (dev) and PostgreSQL (Docker)
 sqlalchemy>=2.0
+alembic>=1.13
+# PostgreSQL driver (Docker / production); SQLite needs nothing extra
+psycopg[binary]>=3.2

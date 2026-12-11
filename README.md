@@ -309,3 +309,25 @@ cross-site write blocking (Origin check on top of SameSite cookies), HttpOnly se
 security headers (CSP, frame denial, no-referrer, HSTS when served over HTTPS), request IDs, and an
 access log that records only method, path, status and timing. Run uvicorn with `--no-access-log`
 in production so client IPs are not logged either.
+
+## Running with Docker (PostgreSQL)
+
+```bash
+cp .env.example .env          # then set POSTGRES_PASSWORD and PHISHLENS_SECRET_KEY (long random strings)
+docker compose up -d --build --wait
+# open http://localhost:8080
+```
+
+Three containers: **web** (nginx serving the built React app and forwarding `/api`), **backend**
+(FastAPI, read-only filesystem, unprivileged user, no uvicorn access log) and **db** (PostgreSQL 17,
+data in the `pgdata` volume). The database sits on an internal network with no route outside; only the
+backend can reach the internet (threat intelligence, domain age, short-link expansion).
+
+Database schema changes are Alembic migrations in `backend/migrations`, applied automatically at start-up
+(SQLite in development, PostgreSQL in Docker). A database created before migrations existed is detected
+and upgraded in place. After changing a model in `app/db.py`, create a migration with
+`python -m alembic revision --autogenerate -m "what changed"`; a test fails if models and migrations differ.
+
+The scan rate limiter keeps its counters in memory, so run one backend container (the default).
+For HTTPS, put the site behind a TLS proxy and set `PHISHLENS_COOKIE_SECURE=1` and
+`PHISHLENS_PUBLIC_ORIGIN=https://your-domain`. CI builds this stack and smoke-tests it on every push.

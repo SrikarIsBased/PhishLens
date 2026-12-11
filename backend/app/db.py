@@ -91,20 +91,31 @@ engine = _make_engine(DATABASE_URL)
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 
 
-# Additive columns introduced after the first release: (table, column, SQL type).
-# create_all() never alters existing tables, so these are added in place. Only nullable
-# additions belong here; anything else needs a real migration.
-_ADDED_COLUMNS = [("scans", "ml_prob", "FLOAT")]
+# Columns that existed only as in-place additions before migrations were introduced.
+# A database created by that older code is brought to this shape, then stamped as revision 0001.
+_LEGACY_COLUMNS = [("scans", "ml_prob", "FLOAT")]
+_BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def init_db(eng=None) -> None:
+    """Apply pending Alembic migrations (backend/migrations). Safe to run at every start."""
+    from alembic import command
+    from alembic.config import Config
+
     eng = eng or engine
-    Base.metadata.create_all(eng)
-    insp = inspect(eng)
+    cfg = Config(os.path.join(_BACKEND_DIR, "alembic.ini"))
+    cfg.set_main_option("script_location", os.path.join(_BACKEND_DIR, "migrations"))
+    cfg.attributes["configure_logger"] = False
     with eng.begin() as conn:
-        for table, col, sqltype in _ADDED_COLUMNS:
-            if col not in {c["name"] for c in insp.get_columns(table)}:
-                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {sqltype}"))
+        cfg.attributes["connection"] = conn
+        insp = inspect(conn)
+        tables = set(insp.get_table_names())
+        if "users" in tables and "alembic_version" not in tables:
+            for table, col, sqltype in _LEGACY_COLUMNS:
+                if col not in {c["name"] for c in insp.get_columns(table)}:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {sqltype}"))
+            command.stamp(cfg, "0001")
+        command.upgrade(cfg, "head")
 
 
 def get_db():

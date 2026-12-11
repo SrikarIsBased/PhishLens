@@ -53,7 +53,7 @@ th{width:200px;color:#475569;font-weight:600}td.n{text-align:right;white-space:n
 .box{border:1px solid #c7d2fe;background:#eef2ff;border-radius:12px;padding:12px 16px}code,td{word-break:break-word}
 @media print{button{display:none}}
 </style></head><body>
-<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h1>🔎 ${esc(t('PhishLens scan report'))}</h1><button onclick="print()">${esc(t('Print / Save as PDF'))}</button></div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h1>🔎 ${esc(t('PhishLens scan report'))}</h1><button id="print">${esc(t('Print / Save as PDF'))}</button></div>
 <p class="muted">${esc(t('Scanned on {date}', { date: when }))}${meta ? `<br>${meta}` : ''}</p>
 <p><span class="badge">${esc(verdict(r.verdict))} · ${r.risk_score}/100</span></p>
 <h2>${esc(t('What was checked'))}</h2><table>${facts}</table>
@@ -76,6 +76,8 @@ export function openReport(r, i18n) {
   if (w) {
     w.document.write(html)
     w.document.close()
+    // wired from here, not an inline onclick, so it works under a strict Content-Security-Policy
+    w.document.getElementById('print')?.addEventListener('click', () => w.print())
     return
   }
   // popup blocked: download the report as a file instead

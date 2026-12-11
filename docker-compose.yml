@@ -1,0 +1,59 @@
+# PhishLens: web (nginx + React build) -> backend (FastAPI) -> db (PostgreSQL).
+# Configure in .env next to this file (copy .env.example). Open http://localhost:8080
+name: phishlens
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: phishlens
+      POSTGRES_USER: phishlens
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U phishlens -d phishlens"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    networks: [internal]
+
+  backend:
+    build: ./backend
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PHISHLENS_DATABASE_URL: postgresql+psycopg://phishlens:${POSTGRES_PASSWORD}@db:5432/phishlens
+      PHISHLENS_SECRET_KEY: ${PHISHLENS_SECRET_KEY:?set PHISHLENS_SECRET_KEY in .env}
+      PHISHLENS_TRUST_PROXY: "1"
+      PHISHLENS_CORS_ORIGINS: ${PHISHLENS_PUBLIC_ORIGIN:-http://localhost:8080}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp, /app/data]
+    security_opt: ["no-new-privileges:true"]
+    networks: [internal, outbound]
+
+  web:
+    build: ./frontend
+    ports:
+      - "${PHISHLENS_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    networks: [internal, edge]
+
+volumes:
+  pgdata:
+
+networks:
+  internal:
+    internal: true     # the database is never reachable from outside
+  outbound: {}         # only the backend may reach the internet (threat intel, RDAP, short links)
+  edge: {}             # publishes the web server's port

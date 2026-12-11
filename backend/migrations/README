@@ -1,0 +1,3 @@
+PhishLens database migrations (Alembic). Create one after changing app/db.py models:
+  python -m alembic revision --autogenerate -m "what changed"
+The app applies pending migrations at startup (app.db.init_db).
